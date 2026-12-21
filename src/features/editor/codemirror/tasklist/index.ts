@@ -3,6 +3,7 @@ import type { Extension } from "@codemirror/state";
 import { taskDecoration, taskHoverField, taskMouseInteraction, type TaskHandler } from "./task-close";
 import { taskKeyMap } from "./keymap";
 import { taskAutoComplete } from "./auto-complete";
+import { flushTaskLine, taskFlushDust } from "./task-flush-dust";
 import { generateTaskIdentifier, type TaskStorage } from "../../tasks/task-storage";
 import type { TaskAutoFlushMode } from "../../../../utils/hooks/use-task-auto-flush";
 
@@ -25,15 +26,7 @@ export const createDefaultTaskHandler = (
     // Auto Flush
     if (taskAutoFlushMode === "instant" && view) {
       try {
-        const line = view.state.doc.lineAt(pos);
-        view.dispatch({
-          changes: {
-            from: line.from,
-            to: line.to + (view.state.doc.lines > line.number ? 1 : 0),
-          },
-          // The editor only persists changes that carry a user event
-          userEvent: "delete.taskAutoFlush",
-        });
+        flushTaskLine(view, view.state.doc.lineAt(pos));
       } catch (e) {
         console.error("[AutoFlush Debug] Error deleting line:", e);
       }
@@ -58,5 +51,12 @@ export const createDefaultTaskHandler = (
 });
 
 export const createChecklistPlugin = (taskHandler: TaskHandler): Extension => {
-  return [taskDecoration, taskHoverField, taskMouseInteraction(taskHandler), taskAutoComplete, taskKeyMap];
+  return [
+    taskDecoration,
+    taskHoverField,
+    taskMouseInteraction(taskHandler),
+    taskAutoComplete,
+    taskKeyMap,
+    taskFlushDust,
+  ];
 };

@@ -68,6 +68,19 @@ describe("task checkbox click", () => {
     ]);
   });
 
+  test("with task flush on, a copy of the closed line holds its place while it turns to dust", () => {
+    registerTaskHandler(createDefaultTaskHandler(taskStorage, "instant"));
+    const view = createView("# Today\n- [ ] Buy milk\n- [ ] Walk dog");
+
+    clickCheckbox(view, 2);
+
+    expect(view.state.doc.toString()).toBe("# Today\n- [ ] Walk dog");
+    const copy = view.contentDOM.querySelector<HTMLElement>(".cm-taskFlushed");
+    expect(copy?.textContent).toBe("- [x] Buy milk");
+    expect(Number.parseFloat(copy?.style.height ?? "0")).toBeGreaterThan(0);
+    expect(view.scrollDOM.querySelector("canvas.cm-taskFlushDust")).not.toBeNull();
+  });
+
   test("with task flush off, closing a task keeps its line checked and records it", () => {
     registerTaskHandler(createDefaultTaskHandler(taskStorage, "off"));
     const view = createView("# Today\n- [ ] Buy milk\n- [ ] Walk dog");
