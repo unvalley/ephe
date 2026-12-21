@@ -131,7 +131,7 @@ export const HistoryModal = ({ isOpen, onClose, initialTabIndex = 0 }: HistoryMo
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-scrim" />
         </TransitionChild>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -145,7 +145,7 @@ export const HistoryModal = ({ isOpen, onClose, initialTabIndex = 0 }: HistoryMo
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <DialogPanel className="w-full max-w-5xl transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all dark:bg-neutral-800">
+              <DialogPanel className="w-full max-w-5xl transform overflow-hidden rounded-xl bg-white p-6 text-left align-middle shadow-floating transition-all dark:bg-neutral-900">
                 <div className="mt-4">
                   <TabGroup key={initialTabIndex} defaultIndex={initialTabIndex}>
                     <TabList className="flex gap-x-1">

@@ -65,18 +65,16 @@ export const HoursDisplay = () => {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tooltip needs mouse events */}
       <div
         ref={tooltipRef}
-        className={`dark:hover:bg-primary-750 absolute bottom-full mb-2 rounded-xl bg-white p-6 shadow-xl transition-all duration-500 ease-out select-none hover:bg-primary-50 hover:shadow-2xl dark:border-gray-700 dark:bg-primary-700 ${
+        className={`absolute bottom-full mb-2 rounded-xl bg-white/95 p-6 shadow-floating backdrop-blur-xl transition-[opacity,translate,scale] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] select-none dark:bg-neutral-900/95 ${
           showTooltip
             ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none translate-y-4 scale-95 opacity-0"
+            : "pointer-events-none translate-y-1.5 scale-[0.98] opacity-0"
         }`}
         style={{
           maxWidth: "450px",
           maxHeight: "650px",
           overflow: "hidden",
           transform: "translateX(-30%)",
-          backdropFilter: "blur(8px)",
-          WebkitBackdropFilter: "blur(8px)",
         }}
         onMouseLeave={() => setShowTooltip(false)}
       >
@@ -112,7 +110,7 @@ export const HoursDisplay = () => {
               onMouseLeave={() => setHoveredHour(null)}
             >
               <div
-                className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 transform rounded bg-primary-50 px-1 py-1 text-[12px] whitespace-nowrap transition-all duration-300 ease-out dark:bg-primary-700 ${
+                className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 transform rounded bg-white px-1 py-1 text-[12px] whitespace-nowrap shadow-floating transition-[opacity,translate,scale] duration-150 ease-out dark:bg-neutral-900 ${
                   hoveredHour === formatHour(hour.hour)
                     ? "translate-y-0 scale-100 opacity-100"
                     : "pointer-events-none translate-y-2 scale-95 opacity-0"
