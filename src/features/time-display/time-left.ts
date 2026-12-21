@@ -22,11 +22,12 @@ export const dayTicks = (now: number): DayTick[] =>
     return { minute, isHour: minute % 60 === 0, isPast: minute <= now };
   });
 
-/** The minute of the day at which each task was closed today. */
+/** The minutes of the day in which tasks were closed today, each once: tasks closed in the same minute share a dot. */
 export const closedMinutesToday = (tasks: CompletedTask[], now: Date): number[] => {
   const today = formatDateKey(now);
-  return tasks.flatMap((task) => {
+  const minutes = tasks.flatMap((task) => {
     const completedAt = new Date(task.completedAt);
     return formatDateKey(completedAt) === today ? [minutesIntoDay(completedAt)] : [];
   });
+  return [...new Set(minutes)];
 };
