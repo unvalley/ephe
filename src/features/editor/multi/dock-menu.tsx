@@ -1,127 +1,89 @@
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
+import { m, type Transition, useReducedMotion } from "motion/react";
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { activeDocumentIndexAtom, documentsAtom } from "../../../utils/atoms/multi-document";
-import { useCallback, useRef, useState, type DragEvent } from "react";
-import { m } from "motion/react";
+import { footerSurfaceClassName } from "../../../utils/components/footer";
+import { currentFontValueAtom } from "../../../utils/hooks/use-font";
+import { getDocumentTitle } from "./document-title";
 
-const SPRING_CONFIG = {
-  stiffness: 180,
-  damping: 40,
-};
+const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
-const CARD_SIZE = { width: 140, height: 180 } as const;
-const DOCK_PADDING = {
-  idle: "60px 100px",
-  active: "100px 150px",
+// Grace period after the pointer leaves, so a diagonal move from the dots up to a
+// card does not shut the hand on the way.
+const CLOSE_DELAY_MS = 120;
+
+// Enough lines to fill a card at the miniature's line height.
+const PREVIEW_LINE_COUNT = 16;
+
+// The hand of cards. Each card turns about its bottom edge, and the outer ones sit
+// lower, so the bottoms follow one arc the way cards held in a hand do.
+const FAN = {
+  spreadPx: 92, // centre to centre; a 120px card overlaps its neighbour by 28px
+  tiltDeg: 4, // per step from the centre
+  arcPx: 5, // drop per step², so the outer cards fall away faster than the inner
+  liftPx: 18, // how far the card under the pointer rises out of the hand
+  liftScale: 1.05,
+  dropGapPx: 14, // how far each side moves apart to show where a dragged card lands
 } as const;
 
-type CardStyle = {
-  x: number;
-  y: number;
-  rotate: number;
-  scale: number;
-  zIndex: number;
-};
+const FAN_SPRING: Transition = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 };
 
-const generatePreviewContent = (content: string): string => {
-  const lines = content.split("\n").slice(0, 5).join("\n");
-  return lines.length > 100 ? `${lines.substring(0, 100)}...` : lines;
-};
+type CardPose = { x: number; y: number; rotate: number; scale: number; opacity: number };
 
-const calculateCardStyle = (
-  index: number,
-  total: number,
-  hoveredIndex: number | null,
-  dockActive: boolean,
-): CardStyle => {
-  if (!dockActive) {
-    return { x: 0, y: 0, rotate: 0, scale: 0, zIndex: 1 };
-  }
-
-  const centerIndex = (total - 1) / 2;
-  const offsetFromCenter = index - centerIndex;
-
-  const x = offsetFromCenter * 80;
-  const y = hoveredIndex === index ? -30 : 0;
-  const rotation = (offsetFromCenter / Math.max(centerIndex, 1)) * 15;
-  const scale = hoveredIndex === index ? 1.15 : 1.0;
-  const zIndex = 100 - offsetFromCenter;
-
-  return { x, y, rotate: rotation, scale, zIndex };
-};
-
-const getCardButtonClasses = (isActive: boolean, isDockHovered: boolean): string => {
-  const baseClasses = "w-full h-full relative overflow-hidden";
-
-  const shapeClasses = isDockHovered ? "rounded-lg border shadow-lg backdrop-blur-sm" : "rounded-md";
-
-  const stateClasses = isActive
-    ? isDockHovered
-      ? "border-2 border-blue-500 bg-white shadow-2xl dark:border-blue-400 dark:bg-neutral-800"
-      : "bg-gray-200 dark:bg-gray-100"
-    : isDockHovered
-      ? "border-gray-300 bg-white/90 hover:border-gray-400 dark:border-gray-600 dark:bg-neutral-800/90"
-      : "bg-gray-100 dark:bg-gray-600";
-
-  return `${baseClasses} ${shapeClasses} ${stateClasses}`;
-};
-
-type DockDragState = {
-  isDockHovered: boolean;
-  hoveredIndex: number | null;
-  draggedIndex: number | null;
-};
-
-const useDockDragState = () => {
-  const [dockState, setDockState] = useState<DockDragState>({
-    isDockHovered: false,
-    hoveredIndex: null,
-    draggedIndex: null,
-  });
-
-  const isDragging = dockState.draggedIndex !== null;
-  const dockActive = dockState.isDockHovered || isDragging;
-
-  const handleDockMouseLeave = useCallback(() => {
-    if (isDragging) return;
-    setDockState((prev) => ({
-      ...prev,
-      isDockHovered: false,
-      hoveredIndex: null,
-    }));
-  }, [isDragging]);
-
-  const handleDragStart = useCallback(
-    (index: number) => (event: DragEvent<HTMLButtonElement>) => {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", `${index}`);
-
-      setDockState((prev) => ({
-        ...prev,
-        isDockHovered: true,
-        draggedIndex: index,
-        hoveredIndex: null,
-      }));
-    },
-    [],
-  );
-
-  const handleDragEnd = useCallback((keepOpen: boolean) => {
-    setDockState({
-      isDockHovered: keepOpen,
-      hoveredIndex: null,
-      draggedIndex: null,
-    });
-  }, []);
-
-  return {
-    dockActive,
-    dockState,
-    handleDockMouseLeave,
-    handleDragEnd,
-    handleDragStart,
-    isDragging,
-    setDockState,
+const cardPose = ({
+  offset,
+  isOpen,
+  isLifted,
+  dropShift,
+  reduceMotion,
+}: {
+  offset: number;
+  isOpen: boolean;
+  isLifted: boolean;
+  dropShift: number;
+  reduceMotion: boolean;
+}): CardPose => {
+  const open: CardPose = {
+    x: offset * FAN.spreadPx + dropShift,
+    y: offset * offset * FAN.arcPx - (isLifted ? FAN.liftPx : 0),
+    rotate: offset * FAN.tiltDeg * (isLifted ? 0.5 : 1),
+    scale: isLifted ? FAN.liftScale : 1,
+    opacity: 1,
   };
+  if (isOpen) return open;
+  if (reduceMotion) return { ...open, opacity: 0 };
+  // Folded away: gathered over the dots, small and sunk toward them
+  return { x: offset * 16, y: 48, rotate: 0, scale: 0.6, opacity: 0 };
+};
+
+const keepEditorFocus = (event: MouseEvent<HTMLElement>) => {
+  if (event.button === 0) event.preventDefault();
+};
+
+const moveItem = <T,>(items: readonly T[], from: number, to: number): T[] => {
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+};
+
+// Where the item at `index` ends up once the item at `from` is moved to `to`.
+const indexAfterMove = (index: number, from: number, to: number): number => {
+  if (index === from) return to;
+  if (from < to && index > from && index <= to) return index - 1;
+  if (from > to && index < from && index >= to) return index + 1;
+  return index;
+};
+
+type DragState = { from: number; over: number | null };
+
+// How far a card moves aside while another is dragged over the hand: the cards on
+// either side of the landing slot part to open a gap there.
+const dropShiftFor = (index: number, drag: DragState | null): number => {
+  if (!drag || drag.over === null || drag.over === drag.from) return 0;
+  // A card moved right lands after its target, one moved left lands before it.
+  const lastBeforeGap = drag.from < drag.over ? drag.over : drag.over - 1;
+  return index <= lastBeforeGap ? -FAN.dropGapPx : FAN.dropGapPx;
 };
 
 type DocumentDockProps = {
@@ -129,144 +91,226 @@ type DocumentDockProps = {
 };
 
 export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
-  const dockRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useAtom(activeDocumentIndexAtom);
   const [documents, setDocuments] = useAtom(documentsAtom);
-  const { dockActive, handleDockMouseLeave, handleDragEnd, handleDragStart, isDragging, dockState, setDockState } =
-    useDockDragState();
+  const fontFamily = useAtomValue(currentFontValueAtom);
+  const reduceMotion = useReducedMotion() ?? false;
 
-  const documentPreviews = documents.map((doc) => generatePreviewContent(doc.content));
-  const hoveredIndexForStyle = isDragging ? null : dockState.hoveredIndex;
-  const cardStyles = Array.from({ length: documents.length }, (_, index) =>
-    calculateCardStyle(index, documents.length, hoveredIndexForStyle, dockActive),
-  );
+  const [isHovered, setIsHovered] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
 
-  const handleDrop = useCallback(
-    (targetIndex: number) => {
-      if (dockState.draggedIndex === null || dockState.draggedIndex === targetIndex) return;
+  const dockRef = useRef<HTMLDivElement>(null);
+  const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const closeTimerRef = useRef<number | undefined>(undefined);
 
-      const fromIndex = dockState.draggedIndex;
-      const toIndex = targetIndex;
-      if (fromIndex < 0 || toIndex < 0) return;
-      if (fromIndex >= documents.length || toIndex >= documents.length) return;
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), []);
 
-      setDocuments((prev) => {
-        const moved = prev[fromIndex];
-        if (!moved) return prev;
-        const withoutMoved = prev.filter((_, index) => index !== fromIndex);
-        return [...withoutMoved.slice(0, toIndex), moved, ...withoutMoved.slice(toIndex)];
-      });
+  const isOpen = !isDismissed && (isHovered || hasFocus || drag !== null);
+  const titles = documents.map((doc) => getDocumentTitle(doc.content));
+  const centre = (documents.length - 1) / 2;
+  // Roving tabindex: the dots are one stop in the tab order, arrow keys move within them.
+  const tabStopIndex = focusIndex ?? activeIndex;
 
-      setActiveIndex((current) => {
-        if (current === fromIndex) return toIndex;
-        if (fromIndex < toIndex && current > fromIndex && current <= toIndex) return current - 1;
-        if (fromIndex > toIndex && current < fromIndex && current >= toIndex) return current + 1;
-        return current;
-      });
-    },
-    [dockState.draggedIndex, documents.length, setActiveIndex, setDocuments],
-  );
+  const handleMouseEnter = () => {
+    window.clearTimeout(closeTimerRef.current);
+    setIsHovered(true);
+    setIsDismissed(false);
+  };
 
-  const insertionIndex =
-    isDragging &&
-    dockState.hoveredIndex !== null &&
-    dockState.draggedIndex !== null &&
-    dockState.hoveredIndex !== dockState.draggedIndex
-      ? dockState.hoveredIndex
-      : null;
+  const handleMouseLeave = () => {
+    if (drag) return;
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsHovered(false);
+      setHighlightedIndex(null);
+    }, CLOSE_DELAY_MS);
+  };
+
+  const handleDotsBlur = (event: FocusEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setHasFocus(false);
+    setFocusIndex(null);
+    setHighlightedIndex(null);
+  };
+
+  const handleDotsKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      setIsDismissed(true);
+      return;
+    }
+    const current = focusIndex ?? activeIndex;
+    const last = documents.length - 1;
+    const next =
+      event.key === "ArrowLeft"
+        ? Math.max(0, current - 1)
+        : event.key === "ArrowRight"
+          ? Math.min(last, current + 1)
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    dotRefs.current[next]?.focus();
+  };
+
+  const reorder = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= documents.length || to >= documents.length) return;
+    setDocuments((prev) => moveItem(prev, from, to));
+    setActiveIndex((current) => indexAfterMove(current, from, to));
+  };
+
+  const endDrag = () => {
+    setDrag(null);
+    setIsHovered(dockRef.current?.matches(":hover") ?? false);
+  };
 
   return (
-    <div
-      ref={dockRef}
-      role="toolbar"
-      className="relative"
-      style={{
-        padding: dockActive ? DOCK_PADDING.active : DOCK_PADDING.idle,
-      }}
-      onMouseEnter={() => setDockState((prev) => ({ ...prev, isDockHovered: true }))}
-      onMouseLeave={handleDockMouseLeave}
-    >
-      <nav aria-label="Document navigation" className="relative flex items-center justify-center">
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover only opens the previews; the dots below carry the keyboard path
+    <div ref={dockRef} className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+      {/* The hand. Its box spans the whole fan and the gap down to the dots, so the pointer never leaves the dock on the way up. */}
+      <div
+        aria-hidden="true"
+        className={cx(
+          "absolute bottom-full left-1/2 h-[248px] w-[576px] -translate-x-1/2",
+          !isOpen && "pointer-events-none",
+        )}
+      >
         {documents.map((doc, index) => {
+          const offset = index - centre;
           const isActive = index === activeIndex;
-          const cardStyle = cardStyles[index];
-          const isDragged = dockState.draggedIndex === index;
-          const cardOpacity = isDragged ? 0 : dockActive ? 1 : 0;
-          const insertionGap = insertionIndex !== null ? 26 : 0;
-          const insertionGapOffset =
-            insertionIndex === null
-              ? 0
-              : index === insertionIndex
-                ? insertionGap
-                : index === insertionIndex - 1
-                  ? -insertionGap
-                  : 0;
+          const isDragged = drag?.from === index;
+          const isLifted = isOpen && !drag && index === highlightedIndex;
+          const pose = cardPose({
+            offset,
+            isOpen,
+            isLifted,
+            dropShift: dropShiftFor(index, drag),
+            reduceMotion,
+          });
 
           return (
             <m.div
               key={doc.id}
-              className="absolute"
-              animate={{
-                scale: cardStyle.scale,
-                opacity: cardOpacity,
-                x: cardStyle.x + insertionGapOffset,
-                y: cardStyle.y,
-                rotate: cardStyle.rotate,
-                width: dockActive ? CARD_SIZE.width : 0,
-                height: dockActive ? CARD_SIZE.height : 0,
-                zIndex: cardStyle.zIndex,
-              }}
-              transition={SPRING_CONFIG}
-              onMouseEnter={() => {
-                if (isDragging) return;
-                setDockState((prev) => ({
-                  ...prev,
-                  hoveredIndex: index,
-                }));
-              }}
-              onMouseLeave={() => {
-                if (isDragging) return;
-                setDockState((prev) => ({
-                  ...prev,
-                  hoveredIndex: null,
-                }));
-              }}
-              onDragOver={(event) => {
-                if (dockState.draggedIndex === null || dockState.draggedIndex === index) return;
-                event.preventDefault();
-                setDockState((prev) => (prev.hoveredIndex === index ? prev : { ...prev, hoveredIndex: index }));
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                handleDrop(index);
+              className="absolute bottom-11 left-1/2 -ml-[60px] h-[156px] w-[120px] origin-bottom"
+              style={{ zIndex: isLifted ? documents.length + 1 : index + 1 }}
+              initial={false}
+              animate={{ ...pose, opacity: isDragged ? 0.4 : pose.opacity }}
+              transition={{
+                default: reduceMotion ? { duration: 0 } : FAN_SPRING,
+                // Open from the centre outward; fold away all at once
+                delay: isOpen && !drag ? Math.abs(offset) * 0.025 : 0,
+                opacity: { duration: isOpen ? 0.16 : 0.1, ease: "easeOut" },
               }}
             >
               <button
                 type="button"
-                draggable={dockActive}
-                onDragStart={handleDragStart(index)}
-                onDragEnd={() => handleDragEnd(dockRef.current?.matches(":hover") ?? false)}
-                onClick={() => {
-                  if (isDragging) return;
-                  onNavigate(index);
-                }}
-                className={`${getCardButtonClasses(isActive, dockActive)} ${
-                  isDragged ? "cursor-grabbing opacity-60" : "cursor-grab"
-                }`}
-                aria-label={`Go to document ${index + 1}`}
-              >
-                {dockActive && (
-                  <div className="flex h-full flex-col p-3">
-                    <div className="flex-1 overflow-hidden">
-                      <pre className="text-left text-[10px] leading-tight text-gray-500 dark:text-gray-300">
-                        {documentPreviews[index]}
-                      </pre>
-                    </div>
-                    {isActive && <div className="mt-1 h-1 w-full rounded-full bg-blue-500" />}
-                  </div>
+                tabIndex={-1}
+                draggable
+                className={cx(
+                  "bg-paper relative block size-full cursor-pointer overflow-hidden rounded-lg text-left transition-shadow duration-200 ease-out focus:outline-none",
+                  // The open page gets a quiet grey edge rather than a black one; lifting adds depth either way
+                  isActive
+                    ? isLifted
+                      ? "shadow-[0_0_0_1.5px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.06),0_18px_36px_-10px_rgba(0,0,0,0.32)] dark:shadow-[0_0_0_1.5px_rgba(255,255,255,0.4),0_18px_36px_-10px_rgba(0,0,0,0.85)]"
+                      : "shadow-[0_0_0_1.5px_rgba(0,0,0,0.28),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_0_0_1.5px_rgba(255,255,255,0.4),0_8px_24px_-8px_rgba(0,0,0,0.75)]"
+                    : isLifted
+                      ? "shadow-[0_0_0_1px_rgba(0,0,0,0.1),0_2px_4px_rgba(0,0,0,0.06),0_18px_36px_-10px_rgba(0,0,0,0.32)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_18px_36px_-10px_rgba(0,0,0,0.85)]"
+                      : "shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_8px_24px_-8px_rgba(0,0,0,0.75)]",
                 )}
+                onClick={() => onNavigate(index)}
+                onMouseEnter={() => setHighlightedIndex(index)}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", `${index}`);
+                  setDrag({ from: index, over: null });
+                }}
+                onDragOver={(event) => {
+                  if (!drag) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  if (drag.over !== index) setDrag({ from: drag.from, over: index });
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (drag) reorder(drag.from, index);
+                  endDrag();
+                }}
+                onDragEnd={endDrag}
+              >
+                {/* A half-scale miniature of the page: laid out at 12px, drawn at 6px. */}
+                <span
+                  className="absolute top-0 left-0 block w-[200%] origin-top-left scale-50 px-6 py-5 text-[12px] leading-5 break-words whitespace-pre-wrap text-neutral-600 dark:text-neutral-300"
+                  style={{ fontFamily }}
+                >
+                  {doc.content.split("\n").slice(0, PREVIEW_LINE_COUNT).join("\n")}
+                </span>
+                {/* The label sits on the card itself; the page's lines fade out beneath it. */}
+                <span className="absolute inset-x-0 bottom-0 flex items-baseline gap-1 bg-linear-to-t from-white from-55% to-white/0 px-2.5 pt-5 pb-2 text-[11px] leading-4 dark:from-[#0d1117] dark:to-[#0d1117]/0">
+                  <span className="text-neutral-400 tabular-nums dark:text-neutral-500">{index + 1}</span>
+                  <span
+                    className={cx(
+                      "min-w-0 truncate",
+                      isActive ? "text-neutral-950 dark:text-neutral-50" : "text-neutral-500 dark:text-neutral-400",
+                    )}
+                  >
+                    {titles[index] ?? "Empty"}
+                  </span>
+                </span>
               </button>
             </m.div>
+          );
+        })}
+      </div>
+
+      <nav
+        aria-label="Documents"
+        className={cx(footerSurfaceClassName, "px-[5px]")}
+        onKeyDown={handleDotsKeyDown}
+        onBlur={handleDotsBlur}
+      >
+        {documents.map((doc, index) => {
+          const isActive = index === activeIndex;
+          const isHighlighted = index === highlightedIndex;
+
+          return (
+            <button
+              key={doc.id}
+              ref={(element) => {
+                dotRefs.current[index] = element;
+              }}
+              type="button"
+              tabIndex={index === tabStopIndex ? 0 : -1}
+              aria-label={`Document ${index + 1}: ${titles[index] ?? "Empty"}`}
+              aria-current={isActive ? "page" : undefined}
+              className="group flex h-9 items-center px-[5px] focus:outline-none"
+              onMouseDown={keepEditorFocus}
+              onMouseEnter={() => setHighlightedIndex(index)}
+              onFocus={() => {
+                setHasFocus(true);
+                setIsDismissed(false);
+                setFocusIndex(index);
+                setHighlightedIndex(index);
+              }}
+              onClick={() => onNavigate(index)}
+            >
+              <span
+                className={cx(
+                  "block h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-neutral-400",
+                  isActive
+                    ? "w-4 bg-neutral-900 dark:bg-neutral-100"
+                    : cx(
+                        "w-1.5",
+                        isHighlighted ? "bg-neutral-500 dark:bg-neutral-400" : "bg-neutral-300 dark:bg-neutral-700",
+                      ),
+                )}
+              />
+            </button>
           );
         })}
       </nav>
