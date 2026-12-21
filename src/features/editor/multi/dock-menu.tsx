@@ -18,12 +18,12 @@ const PREVIEW_LINE_COUNT = 16;
 // The hand of cards. Each card turns about its bottom edge, and the outer ones sit
 // lower, so the bottoms follow one arc the way cards held in a hand do.
 const FAN = {
-  spreadPx: 92, // centre to centre; a 120px card overlaps its neighbour by 28px
-  tiltDeg: 4, // per step from the centre
-  arcPx: 5, // drop per step², so the outer cards fall away faster than the inner
-  liftPx: 18, // how far the card under the pointer rises out of the hand
-  liftScale: 1.05,
-  dropGapPx: 14, // how far each side moves apart to show where a dragged card lands
+  spreadPx: 80, // centre to centre; a 104px card overlaps its neighbour by 24px
+  tiltDeg: 3, // per step from the centre
+  arcPx: 3.5, // drop per step², so the outer cards fall away faster than the inner
+  liftPx: 14, // how far the card under the pointer rises out of the hand
+  liftScale: 1.04,
+  dropGapPx: 12, // how far each side moves apart to show where a dragged card lands
 } as const;
 
 const FAN_SPRING: Transition = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 };
@@ -53,7 +53,7 @@ const cardPose = ({
   if (isOpen) return open;
   if (reduceMotion) return { ...open, opacity: 0 };
   // Folded away: gathered over the dots, small and sunk toward them
-  return { x: offset * 16, y: 48, rotate: 0, scale: 0.6, opacity: 0 };
+  return { x: offset * 16, y: 40, rotate: 0, scale: 0.6, opacity: 0 };
 };
 
 const keepEditorFocus = (event: MouseEvent<HTMLElement>) => {
@@ -177,7 +177,7 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
       <div
         aria-hidden="true"
         className={cx(
-          "absolute bottom-full left-1/2 h-[248px] w-[576px] -translate-x-1/2",
+          "absolute bottom-full left-1/2 h-[200px] w-[512px] -translate-x-1/2",
           !isOpen && "pointer-events-none",
         )}
       >
@@ -197,7 +197,7 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
           return (
             <m.div
               key={doc.id}
-              className="absolute bottom-11 left-1/2 -ml-[60px] h-[156px] w-[120px] origin-bottom"
+              className="absolute bottom-6 left-1/2 -ml-[52px] h-[136px] w-[104px] origin-bottom"
               style={{ zIndex: isLifted ? documents.length + 1 : index + 1 }}
               initial={false}
               animate={{ ...pose, opacity: isDragged ? 0.4 : pose.opacity }}
