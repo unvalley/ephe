@@ -26,7 +26,6 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 ### Depth
 
 - Hairline: `0 0 0 0.5px rgba(13,13,13,0.12)`; dark `rgba(247,245,243,0.12)`. Cosmos's `border-primary` is ink at 12%.
-- Glass, for a floating pill: `inset 0 1px 1.5px rgba(255,255,255,0.7), inset 0 -1px 1.5px rgba(0,0,0,0.03)` plus `0 1px 8px rgba(0,0,0,0.05)` (`inset-shadow-glass`, `shadow-small`). Light catches the top edge, so the surface reads as an object without a border.
 - Resting card: `0 2px 12px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.08)` (`shadow-medium`, second layer softened from 0.1).
 - Raised card: `0 4px 8px rgba(0,0,0,0.03), 0 6px 44px rgba(0,0,0,0.15)` (`shadow-large`, `shadow-dynamic-island`). A wide, faint blur lifts without darkening the edge.
 
@@ -55,7 +54,7 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 - **Titles are captions.** Number and title sit under the card, not on a strip across it, so the miniature stays a picture of the page.
 - **The open page is marked by its caption**, in ink at medium weight, never by a border. A dark border was too loud (PR #136 review), and the dots already mark the page.
 - **The hand fades in.** Cards come from just above the dots, a little smaller and out of focus, using the Cosmos enter. It settles rather than flies.
-- **The dots' pill becomes glass only while the hand is open**: light raised surface, hairline, inset light. At rest it is the same quiet box as the rest of the footer.
+- **The dots' pill stays flat.** While the hand is open it takes the same fill as a hovered footer button, with no hairline, inset light or shadow. The cards are what floats, and a framed pill read as one button when each dot is its own target.
 - **The fan is flat and low.** 80px apart, 2.5° per step, a 3px arc per step², and the hovered card lifts 12px at 1.03.
 - **Side navigation is a flat raised circle.** 40px, raised fill, ink chevron, no border or shadow. The destination's number and title sit under it as a muted caption, in place of a tooltip box. Only the circle is clickable: the margin beside the page is still the editor's.
 - **Scope of the warm greys.** They are used by the dock and the side navigation only; the rest of the app still uses Tailwind's neutral. Agree on it before extending them.

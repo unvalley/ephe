@@ -27,13 +27,6 @@ const FAN = {
 
 const FAN_SPRING: Transition = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 };
 
-// The dots' pill while the hand is open: Cosmos's glass, a hairline with light caught on the top edge.
-// Shut, every layer keeps its place at zero alpha so the shadow fades instead of snapping.
-const PILL_GLASS =
-  "bg-raised-light shadow-[inset_0_0_0_0.5px_rgba(13,13,13,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.7),inset_0_-1px_1.5px_rgba(0,0,0,0.03),0_1px_8px_rgba(0,0,0,0.05)] dark:bg-neutral-900/90 dark:shadow-[inset_0_0_0_0.5px_rgba(247,245,243,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.055),inset_0_-1px_1.5px_rgba(0,0,0,0.2),0_1px_8px_rgba(0,0,0,0.3)]";
-const PILL_AT_REST =
-  "bg-white/90 shadow-[inset_0_0_0_0.5px_rgba(13,13,13,0),inset_0_1px_1.5px_rgba(255,255,255,0),inset_0_-1px_1.5px_rgba(0,0,0,0),0_1px_8px_rgba(0,0,0,0)] dark:bg-neutral-950/85";
-
 type CardPose = { x: number; y: number; rotate: number; scale: number; opacity: number; filter: string };
 
 const cardPose = ({
@@ -279,10 +272,11 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
 
       <nav
         aria-label="Documents"
-        // The footer row's 36px box, but round, and turned to glass while the hand is open
+        // The footer row's 36px box, but round. While the hand is open it fills like a hovered footer
+        // button, with no border or shadow: the cards above are what floats, and each dot is its own target.
         className={cx(
-          "inline-flex h-9 items-center rounded-full px-[7px] backdrop-blur-xl transition-[background-color,box-shadow] duration-200 ease-out select-none",
-          isOpen ? PILL_GLASS : PILL_AT_REST,
+          "inline-flex h-9 items-center rounded-full px-[7px] backdrop-blur-xl transition-[background-color] duration-200 ease-out select-none",
+          isOpen ? "bg-neutral-50 dark:bg-neutral-900" : "bg-white/90 dark:bg-neutral-950/85",
         )}
         onKeyDown={handleDotsKeyDown}
         onBlur={handleDotsBlur}
