@@ -32,6 +32,7 @@ import { formatDateKey } from "../../utils/storage";
 import { useTaskAutoFlush, type TaskAutoFlushMode } from "../../utils/hooks/use-task-auto-flush";
 import { useFocusMode, type FocusMode } from "../../utils/hooks/use-focus-mode";
 import { useAtom, useAtomValue } from "jotai";
+import { footerButtonClassName } from "../../utils/components/footer";
 
 const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
@@ -332,7 +333,7 @@ export const SystemMenu = ({
       {({ open }) => (
         <>
           <MenuButton
-            className="inline-flex h-9 items-center rounded-md bg-white/90 px-3 text-[13px] text-neutral-950 backdrop-blur-xl transition-[background-color,transform] duration-150 ease-out select-none hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 active:translate-y-px dark:bg-neutral-950/85 dark:text-neutral-50 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-600"
+            className={footerButtonClassName}
             onMouseDown={preserveEditorFocusOnMouseDown}
             onClick={() => setMenuOpen(!menuOpen)}
           >
