@@ -2,7 +2,6 @@ import { useAtom, useAtomValue } from "jotai";
 import { m, type Transition, useReducedMotion } from "motion/react";
 import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { activeDocumentIndexAtom, documentsAtom } from "../../../utils/atoms/multi-document";
-import { footerSurfaceClassName } from "../../../utils/components/footer";
 import { currentFontValueAtom } from "../../../utils/hooks/use-font";
 import { getDocumentTitle } from "./document-title";
 
@@ -18,17 +17,30 @@ const PREVIEW_LINE_COUNT = 16;
 // The hand of cards. Each card turns about its bottom edge, and the outer ones sit
 // lower, so the bottoms follow one arc the way cards held in a hand do.
 const FAN = {
-  spreadPx: 80, // centre to centre; a 104px card overlaps its neighbour by 24px
-  tiltDeg: 3, // per step from the centre
-  arcPx: 3.5, // drop per step², so the outer cards fall away faster than the inner
-  liftPx: 14, // how far the card under the pointer rises out of the hand
-  liftScale: 1.04,
+  spreadPx: 80, // centre to centre; a 96px card overlaps its neighbour by 16px
+  tiltDeg: 2.5, // per step from the centre
+  arcPx: 3, // drop per step², so the outer cards fall away faster than the inner
+  liftPx: 12, // how far the card under the pointer rises out of the hand
+  liftScale: 1.03,
   dropGapPx: 12, // how far each side moves apart to show where a dragged card lands
 } as const;
 
 const FAN_SPRING: Transition = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 };
 
-type CardPose = { x: number; y: number; rotate: number; scale: number; opacity: number };
+// Cosmos's hairline under its medium and large shadows (DESIGN.md): resting, and lifted out of the hand.
+const CARD_SHADOW =
+  "shadow-[0_0_0_0.5px_rgba(13,13,13,0.12),0_2px_12px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_0_0_0.5px_rgba(247,245,243,0.12),0_4px_16px_rgba(0,0,0,0.5)]";
+const CARD_SHADOW_LIFTED =
+  "shadow-[0_0_0_0.5px_rgba(13,13,13,0.12),0_4px_8px_rgba(0,0,0,0.03),0_6px_44px_rgba(0,0,0,0.15)] dark:shadow-[0_0_0_0.5px_rgba(247,245,243,0.12),0_6px_44px_rgba(0,0,0,0.7)]";
+
+// The dots' pill while the hand is open: Cosmos's glass, a hairline with light caught on the top edge.
+// Shut, every layer keeps its place at zero alpha so the shadow fades instead of snapping.
+const PILL_GLASS =
+  "bg-raised-light shadow-[inset_0_0_0_0.5px_rgba(13,13,13,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.7),inset_0_-1px_1.5px_rgba(0,0,0,0.03),0_1px_8px_rgba(0,0,0,0.05)] dark:bg-neutral-900/90 dark:shadow-[inset_0_0_0_0.5px_rgba(247,245,243,0.12),inset_0_1px_1.5px_rgba(255,255,255,0.055),inset_0_-1px_1.5px_rgba(0,0,0,0.2),0_1px_8px_rgba(0,0,0,0.3)]";
+const PILL_AT_REST =
+  "bg-white/90 shadow-[inset_0_0_0_0.5px_rgba(13,13,13,0),inset_0_1px_1.5px_rgba(255,255,255,0),inset_0_-1px_1.5px_rgba(0,0,0,0),0_1px_8px_rgba(0,0,0,0)] dark:bg-neutral-950/85";
+
+type CardPose = { x: number; y: number; rotate: number; scale: number; opacity: number; filter: string };
 
 const cardPose = ({
   offset,
@@ -49,11 +61,12 @@ const cardPose = ({
     rotate: offset * FAN.tiltDeg * (isLifted ? 0.5 : 1),
     scale: isLifted ? FAN.liftScale : 1,
     opacity: 1,
+    filter: "blur(0px)",
   };
   if (isOpen) return open;
   if (reduceMotion) return { ...open, opacity: 0 };
-  // Folded away: gathered over the dots, small and sunk toward them
-  return { x: offset * 16, y: 40, rotate: 0, scale: 0.6, opacity: 0 };
+  // Folded away just above the dots, a little smaller and out of focus, so the hand comes into focus as it opens
+  return { x: offset * 14, y: 18, rotate: 0, scale: 0.94, opacity: 0, filter: "blur(2px)" };
 };
 
 const keepEditorFocus = (event: MouseEvent<HTMLElement>) => {
@@ -197,7 +210,7 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
           return (
             <m.div
               key={doc.id}
-              className="absolute bottom-6 left-1/2 -ml-[52px] h-[136px] w-[104px] origin-bottom"
+              className="absolute bottom-5 left-1/2 -ml-12 w-24 origin-bottom"
               style={{ zIndex: isLifted ? documents.length + 1 : index + 1 }}
               initial={false}
               animate={{ ...pose, opacity: isDragged ? 0.4 : pose.opacity }}
@@ -205,24 +218,15 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
                 default: reduceMotion ? { duration: 0 } : FAN_SPRING,
                 // Open from the centre outward; fold away all at once
                 delay: isOpen && !drag ? Math.abs(offset) * 0.025 : 0,
-                opacity: { duration: isOpen ? 0.16 : 0.1, ease: "easeOut" },
+                opacity: { duration: isOpen ? 0.2 : 0.1, ease: "easeOut" },
+                filter: { duration: isOpen ? 0.2 : 0.1, ease: "easeOut" },
               }}
             >
               <button
                 type="button"
                 tabIndex={-1}
                 draggable
-                className={cx(
-                  "bg-paper relative block size-full cursor-pointer overflow-hidden rounded-lg text-left transition-shadow duration-200 ease-out focus:outline-none",
-                  // The open page gets a quiet grey edge rather than a black one; lifting adds depth either way
-                  isActive
-                    ? isLifted
-                      ? "shadow-[0_0_0_1.5px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.06),0_18px_36px_-10px_rgba(0,0,0,0.32)] dark:shadow-[0_0_0_1.5px_rgba(255,255,255,0.4),0_18px_36px_-10px_rgba(0,0,0,0.85)]"
-                      : "shadow-[0_0_0_1.5px_rgba(0,0,0,0.28),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_0_0_1.5px_rgba(255,255,255,0.4),0_8px_24px_-8px_rgba(0,0,0,0.75)]"
-                    : isLifted
-                      ? "shadow-[0_0_0_1px_rgba(0,0,0,0.1),0_2px_4px_rgba(0,0,0,0.06),0_18px_36px_-10px_rgba(0,0,0,0.32)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_18px_36px_-10px_rgba(0,0,0,0.85)]"
-                      : "shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_8px_24px_-8px_rgba(0,0,0,0.75)]",
-                )}
+                className="flex w-full cursor-pointer flex-col items-center focus:outline-none"
                 onClick={() => onNavigate(index)}
                 onMouseEnter={() => setHighlightedIndex(index)}
                 onDragStart={(event) => {
@@ -243,20 +247,30 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
                 }}
                 onDragEnd={endDrag}
               >
-                {/* A half-scale miniature of the page: laid out at 12px, drawn at 6px. */}
                 <span
-                  className="absolute top-0 left-0 block w-[200%] origin-top-left scale-50 px-6 py-5 text-[12px] leading-5 break-words whitespace-pre-wrap text-neutral-600 dark:text-neutral-300"
-                  style={{ fontFamily }}
+                  className={cx(
+                    "bg-paper relative block h-[120px] w-full overflow-hidden rounded-[3px] text-left transition-shadow duration-200 ease-out",
+                    isLifted ? CARD_SHADOW_LIFTED : CARD_SHADOW,
+                  )}
                 >
-                  {doc.content.split("\n").slice(0, PREVIEW_LINE_COUNT).join("\n")}
+                  {/* A half-scale miniature of the page: laid out at 12px, drawn at 6px. */}
+                  <span
+                    className="absolute top-0 left-0 block w-[200%] origin-top-left scale-50 px-6 py-5 text-[12px] leading-5 break-words whitespace-pre-wrap text-neutral-700 dark:text-neutral-300"
+                    style={{ fontFamily }}
+                  >
+                    {doc.content.split("\n").slice(0, PREVIEW_LINE_COUNT).join("\n")}
+                  </span>
                 </span>
-                {/* The label sits on the card itself; the page's lines fade out beneath it. */}
-                <span className="absolute inset-x-0 bottom-0 flex items-baseline gap-1 bg-linear-to-t from-white from-55% to-white/0 px-2.5 pt-5 pb-2 text-[11px] leading-4 dark:from-[#0d1117] dark:to-[#0d1117]/0">
-                  <span className="text-neutral-400 tabular-nums dark:text-neutral-500">{index + 1}</span>
+                {/* The caption sits under the sheet, so the miniature stays a picture of the page. The open page is marked here, not with a border. */}
+                <span className="mt-1.5 flex max-w-full items-baseline gap-1 text-[12px] leading-4 tracking-[-0.02em]">
+                  <span className="font-mono text-[10px] text-ink-subtle tabular-nums dark:text-night-subtle">
+                    {index + 1}
+                  </span>
                   <span
                     className={cx(
-                      "min-w-0 truncate",
-                      isActive ? "text-neutral-950 dark:text-neutral-50" : "text-neutral-500 dark:text-neutral-400",
+                      "max-w-16 truncate transition-colors duration-150 ease-out",
+                      isActive && "font-medium",
+                      isActive || isLifted ? "text-ink dark:text-neutral-50" : "text-ink-muted dark:text-night-muted",
                     )}
                   >
                     {titles[index] ?? "Empty"}
@@ -270,7 +284,11 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
 
       <nav
         aria-label="Documents"
-        className={cx(footerSurfaceClassName, "px-[5px]")}
+        // The footer row's 36px box, but round, and turned to glass while the hand is open
+        className={cx(
+          "inline-flex h-9 items-center rounded-full px-[7px] backdrop-blur-xl transition-[background-color,box-shadow] duration-200 ease-out select-none",
+          isOpen ? PILL_GLASS : PILL_AT_REST,
+        )}
         onKeyDown={handleDotsKeyDown}
         onBlur={handleDotsBlur}
       >
@@ -288,7 +306,7 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
               tabIndex={index === tabStopIndex ? 0 : -1}
               aria-label={`Document ${index + 1}: ${titles[index] ?? "Empty"}`}
               aria-current={isActive ? "page" : undefined}
-              className="group flex h-9 items-center px-[5px] focus:outline-none"
+              className="group flex h-9 items-center px-1 focus:outline-none"
               onMouseDown={keepEditorFocus}
               onMouseEnter={() => setHighlightedIndex(index)}
               onFocus={() => {
@@ -303,10 +321,10 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
                 className={cx(
                   "block h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-neutral-400",
                   isActive
-                    ? "w-4 bg-neutral-900 dark:bg-neutral-100"
+                    ? "w-4 bg-ink dark:bg-neutral-100"
                     : cx(
                         "w-1.5",
-                        isHighlighted ? "bg-neutral-500 dark:bg-neutral-400" : "bg-neutral-300 dark:bg-neutral-700",
+                        isHighlighted ? "bg-ink-subtle dark:bg-night-subtle" : "bg-ink-faint dark:bg-night-faint",
                       ),
                 )}
               />

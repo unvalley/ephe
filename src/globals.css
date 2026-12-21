@@ -15,6 +15,18 @@
   --color-primary-700: #1f1f1f;
   --color-primary-800: #111111;
   --color-primary-900: #000000;
+
+  /* Warm greys after Cosmos, used by the dock and the side navigation (see DESIGN.md). */
+  --color-ink: #0d0d0d;
+  --color-ink-muted: #6e6a69;
+  --color-ink-subtle: #9a9796;
+  --color-ink-faint: #d0cdcd;
+  --color-night-muted: #aeabab;
+  --color-night-subtle: #918f8f;
+  --color-night-faint: #434242;
+  --color-raised: #f2f1f0;
+  --color-raised-hover: #e8e6e4;
+  --color-raised-light: #fcfbfa;
 }
 
 @layer base {
