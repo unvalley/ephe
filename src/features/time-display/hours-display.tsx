@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useTheme } from "../../utils/hooks/use-theme";
-import { footerButtonClassName } from "../../utils/components/footer";
+import { footerButtonClassName, footerPanelClassName } from "../../utils/components/footer";
 
 export const HoursDisplay = () => {
   const [showTooltip, setShowTooltip] = useState(false);
   const [hoveredHour, setHoveredHour] = useState<string | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const { isDarkMode } = useTheme();
 
   const now = new Date();
   const currentHour = now.getHours();
@@ -65,52 +63,29 @@ export const HoursDisplay = () => {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tooltip needs mouse events */}
       <div
         ref={tooltipRef}
-        className={`absolute bottom-full mb-2 rounded-xl bg-white/95 p-6 shadow-floating backdrop-blur-xl transition-[opacity,translate,scale] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] select-none dark:bg-neutral-900/95 ${
+        className={`${footerPanelClassName} absolute bottom-full mb-2 max-h-[650px] max-w-[450px] -translate-x-[30%] overflow-hidden p-6 transition-[opacity,translate,scale] duration-200 ease-out-expo select-none ${
           showTooltip
             ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-1.5 scale-[0.98] opacity-0"
         }`}
-        style={{
-          maxWidth: "450px",
-          maxHeight: "650px",
-          overflow: "hidden",
-          transform: "translateX(-30%)",
-        }}
         onMouseLeave={() => setShowTooltip(false)}
       >
         <div className="mb-2 text-center text-sm text-primary-500 dark:text-primary-400">
           {hoursRemaining > 0 ? `${hoursRemaining}h ${minutesRemaining}m left` : "End of day"}
         </div>
-        <div
-          className="mx-auto grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(6, 1fr)",
-            gridTemplateRows: "repeat(4, 1fr)",
-            columnGap: "14px",
-            rowGap: "14px",
-            justifyItems: "center",
-            padding: "10px",
-          }}
-        >
+        <div className="mx-auto grid grid-cols-[repeat(6,1fr)] grid-rows-[repeat(4,1fr)] justify-items-center gap-3.5 p-2.5">
           {hoursArray.map((hour) => (
             // biome-ignore lint/a11y/noStaticElementInteractions: hour dots need hover events
             <div
               key={hour.hour}
-              className="group relative hover:z-10 hover:scale-150"
-              style={{
-                width: "5px",
-                height: "5px",
-                background:
-                  hour.past || hour.current ? (isDarkMode ? "white" : "#333333") : isDarkMode ? "#444444" : "#dddddd",
-                borderRadius: "50%",
-                transition: "transform 0.2s, background-color 0.2s",
-              }}
+              className={`group relative size-[5px] rounded-full transition-[scale,background-color] duration-200 hover:z-10 hover:scale-150 ${
+                hour.past || hour.current ? "bg-neutral-800 dark:bg-white" : "bg-neutral-300 dark:bg-neutral-700"
+              }`}
               onMouseEnter={() => setHoveredHour(formatHour(hour.hour))}
               onMouseLeave={() => setHoveredHour(null)}
             >
               <div
-                className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 transform rounded bg-white px-1 py-1 text-[12px] whitespace-nowrap shadow-floating transition-[opacity,translate,scale] duration-150 ease-out dark:bg-neutral-900 ${
+                className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-surface p-1 text-[12px] whitespace-nowrap shadow-floating transition-[opacity,translate,scale] duration-150 ease-out ${
                   hoveredHour === formatHour(hour.hour)
                     ? "translate-y-0 scale-100 opacity-100"
                     : "pointer-events-none translate-y-2 scale-95 opacity-0"

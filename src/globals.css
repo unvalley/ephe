@@ -27,31 +27,41 @@
   --color-raised: #f2f1f0;
   --color-raised-hover: #e8e6e4;
   --color-raised-light: #fcfbfa;
+
+  /* The curve floating panels enter on (see DESIGN.md). */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /*
- * Elevation after Cosmos (DESIGN.md), in two steps. Each carries its own hairline, so a surface needs no border:
- * `raised` for what rests on the page, `floating` for what hovers over it (menus, popovers, dialogs, a lifted card).
- * `scrim` dims the page behind a dialog. The values swap underneath in dark mode.
+ * Surfaces after Cosmos (see DESIGN.md). Each elevation carries the hairline, so a surface needs no border:
+ * `shadow-raised` for what rests on the page, `shadow-floating` for what hovers over it.
+ * `bg-surface` fills a floating surface, `bg-scrim` dims the page behind a dialog and `divider` separates rows.
+ * `inline` makes the utilities read the variables below, which `.dark` swaps.
  */
 @theme inline {
   --shadow-raised: var(--elevation-raised);
   --shadow-floating: var(--elevation-floating);
-  --color-scrim: var(--elevation-scrim);
+  --color-surface: var(--surface);
+  --color-scrim: var(--scrim);
+  --color-divider: var(--divider);
 }
 
 :root {
-  --elevation-raised:
-    0 0 0 0.5px rgba(13, 13, 13, 0.12), 0 2px 12px rgba(0, 0, 0, 0.02), 0 4px 16px rgba(0, 0, 0, 0.08);
-  --elevation-floating:
-    0 0 0 0.5px rgba(13, 13, 13, 0.12), 0 4px 8px rgba(0, 0, 0, 0.03), 0 6px 44px rgba(0, 0, 0, 0.15);
-  --elevation-scrim: rgba(0, 0, 0, 0.2);
+  --hairline: rgba(13, 13, 13, 0.12);
+  --elevation-raised: 0 0 0 0.5px var(--hairline), 0 2px 12px rgba(0, 0, 0, 0.02), 0 4px 16px rgba(0, 0, 0, 0.08);
+  --elevation-floating: 0 0 0 0.5px var(--hairline), 0 4px 8px rgba(0, 0, 0, 0.03), 0 6px 44px rgba(0, 0, 0, 0.15);
+  --surface: white;
+  --scrim: rgba(0, 0, 0, 0.2);
+  --divider: color-mix(in oklab, var(--color-neutral-200) 60%, transparent);
 }
 
 .dark {
-  --elevation-raised: 0 0 0 0.5px rgba(247, 245, 243, 0.12), 0 4px 16px rgba(0, 0, 0, 0.5);
-  --elevation-floating: 0 0 0 0.5px rgba(247, 245, 243, 0.12), 0 6px 44px rgba(0, 0, 0, 0.7);
-  --elevation-scrim: rgba(0, 0, 0, 0.5);
+  --hairline: rgba(247, 245, 243, 0.12);
+  --elevation-raised: 0 0 0 0.5px var(--hairline), 0 4px 16px rgba(0, 0, 0, 0.5);
+  --elevation-floating: 0 0 0 0.5px var(--hairline), 0 6px 44px rgba(0, 0, 0, 0.7);
+  --surface: var(--color-neutral-900);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --divider: rgba(255, 255, 255, 0.1);
 }
 
 @layer base {
@@ -139,21 +149,17 @@ body {
 
 /* URL Tooltip styles for CodeMirror: a small floating surface, so it takes the floating elevation */
 .cm-tooltip {
-  background-color: white;
+  background-color: var(--surface);
   border: none;
   outline: none;
   border-radius: 0.375rem;
   box-shadow: var(--elevation-floating);
   padding: 6px 8px;
   font-size: 12px;
-  animation: tooltip-show 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tooltip-show 0.2s var(--ease-out-expo);
   line-height: 1;
   align-items: center;
   transform-origin: center bottom;
-}
-
-.dark .cm-tooltip {
-  background-color: oklch(0.205 0 0);
 }
 
 @keyframes tooltip-show {
@@ -168,7 +174,7 @@ body {
 }
 
 .cosmos-menu-panel {
-  animation: cosmos-menu-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cosmos-menu-in 180ms var(--ease-out-expo);
   transform-origin: left bottom;
 }
 
