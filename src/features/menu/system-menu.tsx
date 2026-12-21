@@ -412,6 +412,9 @@ export const SystemMenu = ({
                   }}
                 />
               </StaticMenuRow>
+
+              <div className={dividerClassName} />
+
               <StaticMenuRow label="Focus">
                 <SegmentedControl
                   ariaLabel="Focus mode"
@@ -419,6 +422,18 @@ export const SystemMenu = ({
                   options={focusModeOptions}
                   onChange={(next) => {
                     setFocusMode(next);
+                    restoreEditorFocusSoon();
+                  }}
+                  variant="text"
+                />
+              </StaticMenuRow>
+              <StaticMenuRow label="Clear closed tasks">
+                <SegmentedControl
+                  ariaLabel="Clear closed tasks"
+                  value={taskAutoFlushMode}
+                  options={taskFlushOptions}
+                  onChange={(next) => {
+                    setTaskAutoFlushMode(next);
                     restoreEditorFocusSoon();
                   }}
                   variant="text"
@@ -445,21 +460,6 @@ export const SystemMenu = ({
                   icon={<PictureInPictureIcon className="size-5" weight={isFloating ? "fill" : "regular"} />}
                 />
               ) : null}
-
-              <div className={dividerClassName} />
-
-              <StaticMenuRow label="Task flush">
-                <SegmentedControl
-                  ariaLabel="Task flush"
-                  value={taskAutoFlushMode}
-                  options={taskFlushOptions}
-                  onChange={(next) => {
-                    setTaskAutoFlushMode(next);
-                    restoreEditorFocusSoon();
-                  }}
-                  variant="text"
-                />
-              </StaticMenuRow>
             </MenuItems>
           )}
         </>
