@@ -27,34 +27,37 @@ const NavigationButton = ({ direction, isVisible, number, title, onClick }: Navi
   const Icon = isPrevious ? CaretLeftIcon : CaretRightIcon;
 
   return (
+    // Centred in the edge zone, so the caption under the circle has room on both sides. Only the circle takes
+    // the pointer: the margin beside it still belongs to the editor.
     <div
       className={cx(
-        "group absolute top-1/2 z-50 -translate-y-1/2 transition-[opacity,translate] ease-out focus-within:pointer-events-auto focus-within:translate-x-0 focus-within:opacity-100",
-        isPrevious ? "left-4" : "right-4",
+        "pointer-events-none absolute top-1/2 z-50 flex w-24 -translate-y-1/2 justify-center transition-[opacity,translate] ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:translate-x-0 focus-within:opacity-100",
+        isPrevious ? "left-0" : "right-0",
         isVisible
           ? "translate-x-0 opacity-100 duration-200"
-          : cx("pointer-events-none opacity-0 duration-150", isPrevious ? "-translate-x-2" : "translate-x-2"),
+          : cx("opacity-0 duration-150", isPrevious ? "-translate-x-1.5" : "translate-x-1.5"),
       )}
     >
+      {/* A flat raised circle, no edge or shadow, as Cosmos draws its round buttons (DESIGN.md). */}
       <button
         type="button"
         aria-label={`${isPrevious ? "Previous" : "Next"} document: ${title ?? "Empty"}`}
-        className="flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-500 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.12)] backdrop-blur-xl transition-[background-color,color,scale] duration-150 ease-out hover:bg-white hover:text-neutral-950 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-400 active:scale-[0.96] dark:bg-neutral-900/90 dark:text-neutral-400 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_8px_-2px_rgba(0,0,0,0.5)] dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+        className={cx(
+          "flex size-10 items-center justify-center rounded-full bg-raised text-ink transition-[background-color,scale] duration-150 ease-out hover:bg-raised-hover focus:pointer-events-auto focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-400 active:scale-[0.96] dark:bg-white/8 dark:text-neutral-50 dark:hover:bg-white/12",
+          isVisible ? "pointer-events-auto" : "pointer-events-none",
+        )}
         onClick={onClick}
       >
         <Icon className="size-4" weight="bold" />
       </button>
 
-      {/* Where the button goes, so a jump is never blind. */}
+      {/* Where the button goes, as a caption under it, so a jump is never blind. */}
       <span
         aria-hidden="true"
-        className={cx(
-          "pointer-events-none absolute top-1/2 flex max-w-48 -translate-y-1/2 items-baseline gap-1.5 rounded-md bg-white px-2 py-1 text-[12px] leading-4 whitespace-nowrap text-neutral-700 opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_4px_6px_-1px_rgba(0,0,0,0.1)] transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_4px_6px_-1px_rgba(0,0,0,0.3)]",
-          isPrevious ? "left-full ml-2" : "right-full mr-2",
-        )}
+        className="absolute top-full left-1/2 mt-2 flex max-w-22 -translate-x-1/2 items-baseline gap-1 text-[12px] leading-4 tracking-[-0.02em] whitespace-nowrap"
       >
-        <span className="text-neutral-400 tabular-nums dark:text-neutral-500">{number}</span>
-        <span className="min-w-0 truncate">{title ?? "Empty"}</span>
+        <span className="font-mono text-[10px] text-ink-subtle tabular-nums dark:text-night-subtle">{number}</span>
+        <span className="min-w-0 truncate text-ink-muted dark:text-night-muted">{title ?? "Empty"}</span>
       </span>
     </div>
   );
