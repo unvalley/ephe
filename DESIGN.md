@@ -27,8 +27,8 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 
 - Hairline: `0 0 0 0.5px rgba(13,13,13,0.12)`; dark `rgba(247,245,243,0.12)`. Cosmos's `border-primary` is ink at 12%.
 - Glass, for a floating pill: `inset 0 1px 1.5px rgba(255,255,255,0.7), inset 0 -1px 1.5px rgba(0,0,0,0.03)` plus `0 1px 8px rgba(0,0,0,0.05)` (`inset-shadow-glass`, `shadow-small`). Light catches the top edge, so the surface reads as an object without a border.
-- Resting card: `0 2px 12px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.08)` (`shadow-medium`, second layer softened from 0.1). Ephe's `shadow-raised`.
-- Raised card: `0 4px 8px rgba(0,0,0,0.03), 0 6px 44px rgba(0,0,0,0.15)` (`shadow-large`, `shadow-dynamic-island`). A wide, faint blur lifts without darkening the edge. Ephe's `shadow-floating`.
+- Resting card: `0 2px 12px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.08)` (`shadow-medium`, second layer softened from 0.1).
+- Raised card: `0 4px 8px rgba(0,0,0,0.03), 0 6px 44px rgba(0,0,0,0.15)` (`shadow-large`, `shadow-dynamic-island`). A wide, faint blur lifts without darkening the edge.
 
 ### Shape, type and motion
 
@@ -42,12 +42,12 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 
 - **Two elevations, as tokens.** `shadow-raised` is the resting card's depth and `shadow-floating` the raised card's. Both are defined once in `src/globals.css`, include the hairline and swap their values in dark mode. Something that rests on the page (a dock card) is raised. Something that hovers over it is floating: the System menu, the date popover, the command menu, the history dialog, editor tooltips and a lifted card. Nothing else gets a shadow; flat controls such as the footer buttons and the side circles stay flat.
 - **No borders on floating surfaces.** The hairline in the elevation draws the edge, so a 1px border on top of it would double it.
-- **Floating surfaces are white, or `neutral-900` in dark mode.** Panels that open from the footer are 95% opaque with a backdrop blur; dialogs are opaque. In dark mode the surface is lighter than the `#0d1117` page, so it reads as raised rather than as a hole.
-- **One scrim.** `bg-scrim` (black at 20%, 50% in dark mode, no blur) dims the page behind a dialog.
+- **Floating surfaces fill with `bg-surface`**: white, or `neutral-900` in dark mode, which is lighter than the `#0d1117` page so the surface reads as raised rather than as a hole. Panels that open from the footer share `footerPanelClassName` (95% opaque with a backdrop blur); dialogs are opaque.
+- **One scrim and one divider.** `bg-scrim` (black at 20%, 50% in dark mode, no blur) dims the page behind a dialog. `divider` (`neutral-200` at 60%, white at 10% in dark mode) separates rows and sections inside a panel.
 - **Radii.** Floating panels take 12px. Rows inside them are concentric: 12px minus the 8px padding gives 4px. Small tooltips take 6px, sheets 3px, and controls are fully round.
 - **One grey family per mode.** Tailwind's neutral, plus the warm greys where this file names them; no zinc or gray.
 - **Selection follows the pointer.** In lists that keep a keyboard selection (the command menu), the pointer moves the selection rather than adding a second hover fill.
-- **Entrances.** Panels rise 6px from 98% scale in about 200ms with `cubic-bezier(0.16, 1, 0.3, 1)`, as the System menu does.
+- **Entrances.** Panels rise 6px from 98% scale in about 200ms on `ease-out-expo`, `cubic-bezier(0.16, 1, 0.3, 1)`, as the System menu does.
 
 ## Multi-document dock and side navigation
 

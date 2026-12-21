@@ -145,7 +145,7 @@ export const HistoryModal = ({ isOpen, onClose, initialTabIndex = 0 }: HistoryMo
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <DialogPanel className="w-full max-w-5xl transform overflow-hidden rounded-xl bg-white p-6 text-left align-middle shadow-floating transition-all dark:bg-neutral-900">
+              <DialogPanel className="w-full max-w-5xl overflow-hidden rounded-xl bg-surface p-6 text-left align-middle shadow-floating transition-all">
                 <div className="mt-4">
                   <TabGroup key={initialTabIndex} defaultIndex={initialTabIndex}>
                     <TabList className="flex gap-x-1">
@@ -285,9 +285,7 @@ export const HistoryModal = ({ isOpen, onClose, initialTabIndex = 0 }: HistoryMo
                           {snapshots.length > 0 && (
                             <div className="w-1/4 overflow-y-auto pl-4">
                               {isLoading ? (
-                                <div className="py-10 text-center text-neutral-500 dark:text-neutral-400">
-                                  Loading…
-                                </div>
+                                <div className="py-10 text-center text-neutral-500 dark:text-neutral-400">Loading…</div>
                               ) : (
                                 <div className="divide-y divide-neutral-200 dark:divide-neutral-600">
                                   {snapshots.map((snapshot) => (

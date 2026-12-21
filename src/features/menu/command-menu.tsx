@@ -46,6 +46,8 @@ type CommandItem = {
   name: string;
   icon?: React.ReactNode;
   shortcut?: string;
+  /** The current setting, shown after the name. */
+  detail?: string;
   perform: () => void;
 };
 
@@ -59,6 +61,15 @@ const OPERATION_IDS = new Set([
   "save-snapshot",
 ]);
 const NAVIGATION_IDS = new Set(["github-repo", "history"]);
+
+const COMMAND_GROUPS = [
+  { heading: "Interface", ids: INTERFACE_IDS },
+  { heading: "Operations", ids: OPERATION_IDS },
+  { heading: "Navigation", ids: NAVIGATION_IDS },
+];
+
+const kbdClassName =
+  "rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400";
 
 export const CommandMenu = ({
   open,
@@ -240,6 +251,7 @@ export const CommandMenu = ({
       id: "paper-mode",
       name: "Cycle paper mode",
       icon: <NotebookIcon className="size-4" weight="light" />, // changed from Newspaper
+      detail: currentPaperMode,
       perform: cyclePaperModeThenClose,
     });
 
@@ -247,6 +259,7 @@ export const CommandMenu = ({
       id: "editor-width",
       name: "Toggle editor width",
       icon: <ArrowsHorizontalIcon className="size-4" weight="light" />, // changed from Columns
+      detail: currentEditorWidth,
       perform: toggleEditorWidthThenClose,
     });
 
@@ -254,6 +267,7 @@ export const CommandMenu = ({
       id: "font-family",
       name: "Change font",
       icon: <TextAaIcon className="size-4" weight="light" />, // changed from FileText
+      detail: FONT_FAMILIES[fontFamily].displayValue,
       perform: cycleFont,
     });
 
@@ -261,6 +275,7 @@ export const CommandMenu = ({
       id: "focus-mode",
       name: "Toggle focus mode",
       icon: <CrosshairSimpleIcon className="size-4" weight="light" />,
+      detail: focusMode,
       perform: toggleFocusModeThenClose,
     });
     list.push({
@@ -319,12 +334,14 @@ export const CommandMenu = ({
     return list;
   };
 
+  const commands = open ? commandsList() : [];
+
   return (
     <>
       {open && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-scrim transition-opacity"
+            className="fixed inset-0 z-40 bg-scrim"
             onClick={(e) => {
               // Only close if clicking on the backdrop itself, not its children
               if (e.target === e.currentTarget) {
@@ -339,15 +356,13 @@ export const CommandMenu = ({
           <Command
             role="dialog"
             label="Command Menu"
-            className={
-              "fixed top-[20%] left-1/2 z-50 w-[90vw] max-w-[640px] -translate-x-1/2 scale-100 transform overflow-hidden rounded-xl bg-white opacity-100 shadow-floating transition-all duration-100 dark:bg-neutral-900"
-            }
+            className="fixed top-[20%] left-1/2 z-50 w-[90vw] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-xl bg-surface shadow-floating"
             onClick={(e) => {
               // Prevent clicks inside the command menu from closing it
               e.stopPropagation();
             }}
           >
-            <div className="relative border-b border-neutral-200/60 dark:border-white/10">
+            <div className="relative border-b border-divider">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <MagnifyingGlassIcon className="size-4" weight="thin" />
               </div>
@@ -362,134 +377,57 @@ export const CommandMenu = ({
 
             <Command.List
               ref={listRef}
-              className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-neutral-700" // 高さを調整
+              className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-neutral-700"
             >
               <Command.Empty className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 No results found.
               </Command.Empty>
 
-              <Command.Group
-                heading="Interface"
-                className="mb-1 px-1 text-xs font-medium tracking-wider text-neutral-500 dark:text-neutral-400"
-              >
-                {commandsList().flatMap((command) =>
-                  INTERFACE_IDS.has(command.id)
-                    ? [
-                        <Command.Item
-                          key={command.id}
-                          value={command.name}
-                          onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
-                              {command.icon}
-                            </div>
-                            <span className="flex-grow truncate">
-                              {" "}
-                              {command.name}
-                              {command.id === "paper-mode" && currentPaperMode && (
-                                <span className="ml-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-                                  ({currentPaperMode})
-                                </span>
-                              )}
-                              {command.id === "editor-width" && currentEditorWidth && (
-                                <span className="ml-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-                                  ({currentEditorWidth})
-                                </span>
-                              )}
-                              {command.id === "font-family" && (
-                                <span className="ml-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-                                  ({FONT_FAMILIES[fontFamily].displayValue})
-                                </span>
-                              )}
-                              {command.id === "focus-mode" && (
-                                <span className="ml-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-                                  ({focusMode})
-                                </span>
-                              )}
-                            </span>
+              {COMMAND_GROUPS.map(({ heading, ids }) => (
+                <Command.Group
+                  key={heading}
+                  heading={heading}
+                  className="mb-1 px-1 text-xs font-medium tracking-wider text-neutral-500 dark:text-neutral-400"
+                >
+                  {commands
+                    .filter((command) => ids.has(command.id))
+                    .map((command) => (
+                      <Command.Item
+                        key={command.id}
+                        value={command.name}
+                        onSelect={command.perform}
+                        className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
+                            {command.icon}
                           </div>
-                          {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                              {command.shortcut}
-                            </kbd>
-                          )}
-                        </Command.Item>,
-                      ]
-                    : [],
-                )}
-              </Command.Group>
-
-              <Command.Group
-                heading="Operations"
-                className="mb-1 px-1 text-xs font-medium tracking-wider text-neutral-500 dark:text-neutral-400"
-              >
-                {commandsList().flatMap((command) =>
-                  OPERATION_IDS.has(command.id)
-                    ? [
-                        <Command.Item
-                          key={command.id}
-                          value={command.name}
-                          onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
-                              {command.icon}
-                            </div>
-                            <span className="flex-grow truncate">{command.name}</span>
-                          </div>
-                          {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                              {command.shortcut}
-                            </kbd>
-                          )}
-                        </Command.Item>,
-                      ]
-                    : [],
-                )}
-              </Command.Group>
-
-              <Command.Group
-                heading="Navigation"
-                className="mb-1 px-1 text-xs font-medium tracking-wider text-neutral-500 dark:text-neutral-400"
-              >
-                {commandsList().flatMap((command) =>
-                  NAVIGATION_IDS.has(command.id)
-                    ? [
-                        <Command.Item
-                          key={command.id}
-                          value={command.name}
-                          onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
-                              {command.icon}
-                            </div>
-                            <span className="flex-grow truncate">{command.name}</span>
-                          </div>
-                          {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                              {command.shortcut}
-                            </kbd>
-                          )}
-                        </Command.Item>,
-                      ]
-                    : [],
-                )}
-              </Command.Group>
+                          <span className="flex-grow truncate">
+                            {command.name}
+                            {command.detail && (
+                              <span className="ml-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                                ({command.detail})
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        {command.shortcut && (
+                          <kbd
+                            className={`${kbdClassName} hidden flex-shrink-0 text-xs text-neutral-500 select-none sm:inline-block`}
+                          >
+                            {command.shortcut}
+                          </kbd>
+                        )}
+                      </Command.Item>
+                    ))}
+                </Command.Group>
+              ))}
             </Command.List>
 
-            <div className="flex items-center justify-between border-t border-neutral-200/60 px-3 py-2 text-xs text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+            <div className="flex items-center justify-between border-t border-divider px-3 py-2 text-xs text-neutral-500 dark:text-neutral-400">
               <div className="flex items-center gap-1">
-                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                  ⌘
-                </kbd>
-                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                  k
-                </kbd>
+                <kbd className={`${kbdClassName} text-neutral-600`}>⌘</kbd>
+                <kbd className={`${kbdClassName} text-neutral-600`}>k</kbd>
                 <span className="ml-1">to close</span>
               </div>
             </div>

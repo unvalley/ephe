@@ -32,12 +32,11 @@ import { formatDateKey } from "../../utils/storage";
 import { useTaskAutoFlush, type TaskAutoFlushMode } from "../../utils/hooks/use-task-auto-flush";
 import { useFocusMode, type FocusMode } from "../../utils/hooks/use-focus-mode";
 import { useAtom, useAtomValue } from "jotai";
-import { footerButtonClassName } from "../../utils/components/footer";
+import { footerButtonClassName, footerPanelClassName } from "../../utils/components/footer";
 
 const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
-const panelClassName =
-  "cosmos-menu-panel absolute bottom-full left-0 z-20 mb-2 w-[248px] max-w-[calc(100vw-1rem)] select-none overflow-hidden rounded-xl bg-white/95 p-2 text-[13px] text-neutral-950 shadow-floating backdrop-blur-xl focus:outline-none dark:bg-neutral-900/95 dark:text-neutral-50";
+const panelClassName = `${footerPanelClassName} cosmos-menu-panel absolute bottom-full left-0 z-20 mb-2 w-[248px] max-w-[calc(100vw-1rem)] select-none overflow-hidden p-2 text-[13px] text-neutral-950 focus:outline-none dark:text-neutral-50`;
 
 const rowBaseClassName =
   "flex min-h-11 w-full items-center justify-between gap-3 rounded px-3 text-left transition-[background-color,transform,color] duration-150 ease-out";
@@ -49,7 +48,7 @@ const actionRowClassName = cx(
 
 const staticRowClassName = cx(rowBaseClassName, "hover:bg-neutral-50/80 dark:hover:bg-white/[0.06]");
 
-const dividerClassName = "my-1 h-px bg-neutral-200/60 dark:bg-white/10";
+const dividerClassName = "my-1 h-px bg-divider";
 
 type SystemMenuProps = {
   onOpenHistoryModal?: (tabIndex: number) => void;
