@@ -47,6 +47,10 @@ const PATTERNS: Record<Exclude<PaperMode, "normal">, Pattern> = {
   },
 };
 
+/** The colour of one dot of the dots paper, for anything that draws one again. */
+export const dotInkColor = (isDarkMode: boolean): string =>
+  isDarkMode ? PATTERNS.dots.color.dark : PATTERNS.dots.color.light;
+
 /**
  * Places the pattern's ink on the top-left corner of the first line of text.
  *
