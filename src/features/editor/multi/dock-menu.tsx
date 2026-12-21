@@ -241,9 +241,9 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
                     isLifted ? "shadow-floating" : "shadow-raised",
                   )}
                 >
-                  {/* A half-scale miniature of the page: laid out at 12px, drawn at 6px. */}
+                  {/* A half-scale miniature of the page: laid out at 10px, drawn at 5px. */}
                   <span
-                    className="absolute top-0 left-0 block w-[200%] origin-top-left scale-50 px-6 py-5 text-[12px] leading-5 break-words whitespace-pre-wrap text-neutral-700 dark:text-neutral-300"
+                    className="absolute top-0 left-0 block w-[200%] origin-top-left scale-50 px-6 py-5 text-[10px] leading-4 break-words whitespace-pre-wrap text-neutral-700 dark:text-neutral-300"
                     style={{ fontFamily }}
                   >
                     {doc.content.split("\n").slice(0, PREVIEW_LINE_COUNT).join("\n")}
