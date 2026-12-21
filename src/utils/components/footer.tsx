@@ -17,7 +17,8 @@ export const Footer = ({ leftContent, rightContent, centerContent, autoHide = fa
 
   return (
     <footer
-      className={`fixed inset-x-0 bottom-0 bg-transparent transition-opacity duration-300 ease-in-out ${
+      // Keys pressed while moving through the footer's own controls are not typing, so focus keeps it shown
+      className={`fixed inset-x-0 bottom-0 bg-transparent transition-opacity duration-300 ease-in-out focus-within:pointer-events-auto focus-within:opacity-100 ${
         shouldHide ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
@@ -32,13 +33,15 @@ export const Footer = ({ leftContent, rightContent, centerContent, autoHide = fa
   );
 };
 
+/** Every control in the footer row shares this box, so they line up on one 36px row. */
+const footerSurfaceClassName =
+  "inline-flex h-9 items-center rounded-md bg-white/90 text-[13px] whitespace-nowrap text-neutral-950 backdrop-blur-xl select-none dark:bg-neutral-950/85 dark:text-neutral-50";
+
+export const footerButtonClassName = `${footerSurfaceClassName} px-3 transition-[background-color,transform] duration-150 ease-out hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 active:translate-y-px dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-600`;
+
 export const FooterButton = ({ children, ...props }: ButtonProps) => {
   return (
-    <Button
-      as={props.as}
-      className="inline-flex h-9 items-center rounded-md bg-white/90 px-3 text-[13px] whitespace-nowrap text-neutral-950 backdrop-blur-xl transition-[background-color,transform] duration-150 ease-out select-none hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 active:translate-y-px dark:bg-neutral-950/85 dark:text-neutral-50 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-600"
-      {...props}
-    >
+    <Button as={props.as} className={footerButtonClassName} {...props}>
       {children}
     </Button>
   );

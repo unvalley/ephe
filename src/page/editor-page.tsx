@@ -138,7 +138,13 @@ export const EditorPage = () => {
           }
           centerContent={
             isMobile || editorMode === "single" ? null : (
-              <DocumentDock onNavigate={(index) => multiEditorRef.current?.navigateToDocument(index)} />
+              <DocumentDock
+                onNavigate={(index) => {
+                  multiEditorRef.current?.navigateToDocument(index);
+                  // Picking the page already open moves nothing, so hand the caret back here
+                  requestAnimationFrame(restoreEditorFocus);
+                }}
+              />
             )
           }
           rightContent={

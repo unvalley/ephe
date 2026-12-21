@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../../utils/hooks/use-theme";
+import { footerButtonClassName } from "../../utils/components/footer";
 
 export const HoursDisplay = () => {
   const [showTooltip, setShowTooltip] = useState(false);
@@ -56,7 +57,7 @@ export const HoursDisplay = () => {
         type="button"
         onClick={() => setShowTooltip(!showTooltip)}
         onMouseEnter={() => setShowTooltip(true)}
-        className="rounded-md bg-white px-2 py-1 whitespace-nowrap transition-colors select-none hover:bg-neutral-100 dark:bg-neutral-900 dark:hover:bg-neutral-800"
+        className={footerButtonClassName}
       >
         {formattedToday}
       </button>

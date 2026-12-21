@@ -1,11 +1,28 @@
 import { useAtom } from "jotai";
 import { activeDocumentIndexAtom, documentsAtom } from "../../../utils/atoms/multi-document";
 import { CodeMirrorEditor } from "../codemirror/codemirror-editor";
-import { useRef, useEffect, useImperativeHandle, useCallback } from "react";
+import { useRef, useEffect, useImperativeHandle, useCallback, useState } from "react";
 import { DocumentNavigation } from "./document-navigation";
 import { MultiDocumentProvider } from "./multi-context";
 import type { SingleEditorRef, MultiEditorRef } from "../editor-ref";
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, m, useReducedMotion, type Variants } from "motion/react";
+
+// How far a page travels as it slides out and the next one slides in.
+const PAGE_SHIFT_PX = 24;
+
+// The outgoing page leaves quickly so the incoming one is not kept waiting; the
+// incoming page decelerates into place.
+const pageVariants: Variants = {
+  enter: ({ direction, shift }: PageTransition) => ({ opacity: 0, x: direction * shift }),
+  center: { opacity: 1, x: 0, transition: { duration: 0.24, ease: [0.16, 1, 0.3, 1] } },
+  exit: ({ direction, shift }: PageTransition) => ({
+    opacity: 0,
+    x: direction * -shift,
+    transition: { duration: 0.12, ease: [0.4, 0, 1, 1] },
+  }),
+};
+
+type PageTransition = { direction: 1 | -1; shift: number };
 
 type MultiDocumentEditorProps = {
   ref?: React.Ref<MultiEditorRef>;
@@ -21,6 +38,16 @@ export const MultiDocumentEditor = ({
   const [activeIndex, setActiveIndex] = useAtom(activeDocumentIndexAtom);
   const [documents, setDocuments] = useAtom(documentsAtom);
   const editorRef = useRef<SingleEditorRef | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  // Which way the last move went, so the page slides the same way as the arrow pointed
+  const [previousIndex, setPreviousIndex] = useState(activeIndex);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  if (previousIndex !== activeIndex) {
+    setPreviousIndex(activeIndex);
+    setDirection(activeIndex > previousIndex ? 1 : -1);
+  }
+  const pageTransition: PageTransition = { direction, shift: reduceMotion ? 0 : PAGE_SHIFT_PX };
 
   // Save document content immediately when user types
   const saveDocument = useCallback(
@@ -109,14 +136,15 @@ export const MultiDocumentEditor = ({
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <AnimatePresence mode={transitionsEnabled ? "wait" : "sync"}>
+      <AnimatePresence mode={transitionsEnabled ? "wait" : "sync"} custom={pageTransition} initial={false}>
         <m.div
           key={documents[activeIndex].id}
           className="h-full w-full"
-          initial={transitionsEnabled ? { opacity: 0 } : false}
-          animate={{ opacity: 1 }}
-          exit={transitionsEnabled ? { opacity: 0 } : undefined}
-          transition={{ duration: transitionsEnabled ? 0.3 : 0, ease: "easeInOut" }}
+          custom={pageTransition}
+          variants={pageVariants}
+          initial={transitionsEnabled ? "enter" : false}
+          animate="center"
+          exit={transitionsEnabled ? "exit" : undefined}
         >
           <CodeMirrorEditor
             ref={editorRef}
