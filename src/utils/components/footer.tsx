@@ -17,7 +17,8 @@ export const Footer = ({ leftContent, rightContent, centerContent, autoHide = fa
 
   return (
     <footer
-      className={`fixed inset-x-0 bottom-0 bg-transparent transition-opacity duration-300 ease-in-out ${
+      // Keys pressed while moving through the footer's own controls are not typing, so focus keeps it shown
+      className={`fixed inset-x-0 bottom-0 bg-transparent transition-opacity duration-300 ease-in-out focus-within:pointer-events-auto focus-within:opacity-100 ${
         shouldHide ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
