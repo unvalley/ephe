@@ -46,4 +46,9 @@ describe("closedMinutesToday", () => {
     const tasks = [task(at(7, 40)), task(at(14, 5)), task(at(23, 50, 20))];
     expect(closedMinutesToday(tasks, at(19, 9))).toEqual([7 * 60 + 40, 14 * 60 + 5]);
   });
+
+  test("gives tasks closed in the same minute one dot", () => {
+    const tasks = [task(at(16, 20)), task(new Date(2026, 11, 21, 16, 20, 40)), task(at(16, 21))];
+    expect(closedMinutesToday(tasks, at(19, 9))).toEqual([16 * 60 + 20, 16 * 60 + 21]);
+  });
 });
