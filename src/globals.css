@@ -30,6 +30,23 @@
 
   /* The curve floating panels enter on (see DESIGN.md). */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The editor's caret blink (use-editor-theme.ts), for a caret drawn outside the editor. */
+  --animate-caret-blink: caret-blink 1.2s steps(1) infinite;
+
+  @keyframes caret-blink {
+    0%,
+    18% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+    82%,
+    100% {
+      opacity: 1;
+    }
+  }
 }
 
 /*

@@ -1,34 +1,36 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useAtomValue } from "jotai";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { footerButtonClassName, footerPanelClassName } from "../../utils/components/footer";
+import { cursorColorAtom, getCursorColor } from "../../utils/hooks/use-cursor-color";
+import { currentFontValueAtom } from "../../utils/hooks/use-font";
+import { taskStorage } from "../editor/tasks/task-storage";
+import { closedMinutesToday, DAY_MINUTES, dayTicks, minutesIntoDay, TICK_MINUTES, timeLeftToday } from "./time-left";
+
+// The ruler: a 1px tick every half hour, 4px apart, so the day is 193px wide. It sits 6px in,
+// so the 00 and 24 labels centred on the end ticks line up with the text above
+const TICK_STEP_PX = 4;
+const RULER_WIDTH_PX = (DAY_MINUTES / TICK_MINUTES) * TICK_STEP_PX + 1;
+const LABEL_HOURS = [0, 6, 12, 18, 24];
+const CLOCK_INTERVAL_MS = 30_000;
+
+/** Where a minute of the day falls on the ruler, at the centre of a 1px tick. */
+const rulerX = (minute: number) => (minute / TICK_MINUTES) * TICK_STEP_PX + 0.5;
 
 export const HoursDisplay = () => {
   const [showTooltip, setShowTooltip] = useState(false);
-  const [hoveredHour, setHoveredHour] = useState<string | null>(null);
+  // The clock lives in state: render stays pure, and it moves on its own every half minute
+  const [now, setNow] = useState(() => new Date());
+  const [closedMinutes, setClosedMinutes] = useState<number[]>([]);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const fontFamily = useAtomValue(currentFontValueAtom);
+  const caret = getCursorColor(useAtomValue(cursorColorAtom));
 
-  const now = new Date();
-  const currentHour = now.getHours();
-
-  const formattedToday = now.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-
-  // Calculate hours remaining in the day
-  const hoursRemaining = 24 - currentHour - 1;
-  const minutesRemaining = 60 - now.getMinutes();
-
-  // Generate array of all hours in the day
-  const hoursArray = Array.from({ length: 24 }, (_, i) => {
-    return {
-      hour: i,
-      current: i === currentHour,
-      past: i < currentHour,
-    };
-  });
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), CLOCK_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, []);
 
   // Close tooltip when clicking outside
   useEffect(() => {
@@ -44,17 +46,35 @@ export const HoursDisplay = () => {
     };
   }, []);
 
-  // Format hour for display
-  const formatHour = (hour: number): string => {
-    return `${hour.toString().padStart(2, "0")}:00`;
+  // Read today's closed tasks when the panel opens
+  const openTooltip = () => {
+    const current = new Date();
+    setNow(current);
+    setClosedMinutes(closedMinutesToday(taskStorage.getAll(), current));
+    setShowTooltip(true);
   };
+
+  const formattedToday = now.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const minute = minutesIntoDay(now);
+  const left = timeLeftToday(now);
+  const caretStyle = {
+    left: rulerX(minute),
+    "--caret-light": caret.valueLight,
+    "--caret-dark": caret.valueDark,
+  } as CSSProperties;
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() => setShowTooltip(!showTooltip)}
-        onMouseEnter={() => setShowTooltip(true)}
+        onClick={() => (showTooltip ? setShowTooltip(false) : openTooltip())}
+        onMouseEnter={() => {
+          if (!showTooltip) openTooltip();
+        }}
         className={footerButtonClassName}
       >
         {formattedToday}
@@ -63,37 +83,49 @@ export const HoursDisplay = () => {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tooltip needs mouse events */}
       <div
         ref={tooltipRef}
-        className={`${footerPanelClassName} absolute bottom-full mb-2 max-h-[650px] max-w-[450px] -translate-x-[30%] overflow-hidden p-6 transition-[opacity,translate,scale] duration-200 ease-out-expo select-none ${
+        className={`${footerPanelClassName} absolute right-0 bottom-full mb-2 origin-bottom-right px-[22px] pt-4 pb-4 transition-[opacity,translate,scale] duration-200 ease-out-expo select-none ${
           showTooltip
             ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-1.5 scale-[0.98] opacity-0"
         }`}
         onMouseLeave={() => setShowTooltip(false)}
       >
-        <div className="mb-2 text-center text-sm text-primary-500 dark:text-primary-400">
-          {hoursRemaining > 0 ? `${hoursRemaining}h ${minutesRemaining}m left` : "End of day"}
-        </div>
-        <div className="mx-auto grid grid-cols-[repeat(6,1fr)] grid-rows-[repeat(4,1fr)] justify-items-center gap-3.5 p-2.5">
-          {hoursArray.map((hour) => (
-            // biome-ignore lint/a11y/noStaticElementInteractions: hour dots need hover events
-            <div
-              key={hour.hour}
-              className={`group relative size-[5px] rounded-full transition-[scale,background-color] duration-200 hover:z-10 hover:scale-150 ${
-                hour.past || hour.current ? "bg-neutral-800 dark:bg-white" : "bg-neutral-300 dark:bg-neutral-700"
+        {/* Written in the page's own font and size, as if typed: the numbers in ink, the words muted */}
+        <p className="text-base leading-6 whitespace-nowrap text-ink dark:text-neutral-50" style={{ fontFamily }}>
+          {left.hours}
+          <span className="text-ink-subtle dark:text-night-subtle">h</span> {left.minutes}
+          <span className="text-ink-subtle dark:text-night-subtle">m left</span>
+        </p>
+        <div aria-hidden="true" className="relative mx-1.5 mt-3 h-[34px]" style={{ width: RULER_WIDTH_PX }}>
+          {closedMinutes.map((closedAt) => (
+            <span
+              key={closedAt}
+              className="absolute top-0 size-[3px] -translate-x-1/2 rounded-full bg-ink-subtle dark:bg-night-subtle"
+              style={{ left: rulerX(closedAt) }}
+            />
+          ))}
+          {dayTicks(minute).map((tick) => (
+            <span
+              key={tick.minute}
+              className={`absolute bottom-3.5 w-px ${tick.isHour ? "h-3" : "h-1.5"} ${
+                tick.isPast ? "bg-ink-faint dark:bg-night-faint" : "bg-ink-muted dark:bg-night-muted"
               }`}
-              onMouseEnter={() => setHoveredHour(formatHour(hour.hour))}
-              onMouseLeave={() => setHoveredHour(null)}
+              style={{ left: rulerX(tick.minute) - 0.5 }}
+            />
+          ))}
+          {/* Now is the editor's caret, in the cursor colour picked in the System menu */}
+          <span
+            className="absolute bottom-[13px] h-4 w-[1.5px] -translate-x-1/2 animate-caret-blink bg-(--caret-light) motion-reduce:animate-none dark:bg-(--caret-dark)"
+            style={caretStyle}
+          />
+          {LABEL_HOURS.map((hour) => (
+            <span
+              key={hour}
+              className="absolute bottom-0 -translate-x-1/2 text-[10px] leading-3 text-ink-subtle dark:text-night-subtle"
+              style={{ left: rulerX(hour * 60), fontFamily }}
             >
-              <div
-                className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-surface p-1 text-[12px] whitespace-nowrap shadow-floating transition-[opacity,translate,scale] duration-150 ease-out ${
-                  hoveredHour === formatHour(hour.hour)
-                    ? "translate-y-0 scale-100 opacity-100"
-                    : "pointer-events-none translate-y-2 scale-95 opacity-0"
-                }`}
-              >
-                {formatHour(hour.hour)}
-              </div>
-            </div>
+              {String(hour).padStart(2, "0")}
+            </span>
           ))}
         </div>
       </div>
