@@ -29,6 +29,31 @@
   --color-raised-light: #fcfbfa;
 }
 
+/*
+ * Elevation after Cosmos (DESIGN.md), in two steps. Each carries its own hairline, so a surface needs no border:
+ * `raised` for what rests on the page, `floating` for what hovers over it (menus, popovers, dialogs, a lifted card).
+ * `scrim` dims the page behind a dialog. The values swap underneath in dark mode.
+ */
+@theme inline {
+  --shadow-raised: var(--elevation-raised);
+  --shadow-floating: var(--elevation-floating);
+  --color-scrim: var(--elevation-scrim);
+}
+
+:root {
+  --elevation-raised:
+    0 0 0 0.5px rgba(13, 13, 13, 0.12), 0 2px 12px rgba(0, 0, 0, 0.02), 0 4px 16px rgba(0, 0, 0, 0.08);
+  --elevation-floating:
+    0 0 0 0.5px rgba(13, 13, 13, 0.12), 0 4px 8px rgba(0, 0, 0, 0.03), 0 6px 44px rgba(0, 0, 0, 0.15);
+  --elevation-scrim: rgba(0, 0, 0, 0.2);
+}
+
+.dark {
+  --elevation-raised: 0 0 0 0.5px rgba(247, 245, 243, 0.12), 0 4px 16px rgba(0, 0, 0, 0.5);
+  --elevation-floating: 0 0 0 0.5px rgba(247, 245, 243, 0.12), 0 6px 44px rgba(0, 0, 0, 0.7);
+  --elevation-scrim: rgba(0, 0, 0, 0.5);
+}
+
 @layer base {
   button,
   [role="button"] {
@@ -112,13 +137,13 @@ body {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* URL Tooltip styles for CodeMirror */
+/* URL Tooltip styles for CodeMirror: a small floating surface, so it takes the floating elevation */
 .cm-tooltip {
   background-color: white;
   border: none;
   outline: none;
   border-radius: 0.375rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--elevation-floating);
   padding: 6px 8px;
   font-size: 12px;
   animation: tooltip-show 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -129,7 +154,6 @@ body {
 
 .dark .cm-tooltip {
   background-color: oklch(0.205 0 0);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
 }
 
 @keyframes tooltip-show {

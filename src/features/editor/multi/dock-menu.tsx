@@ -27,12 +27,6 @@ const FAN = {
 
 const FAN_SPRING: Transition = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 };
 
-// Cosmos's hairline under its medium and large shadows (DESIGN.md): resting, and lifted out of the hand.
-const CARD_SHADOW =
-  "shadow-[0_0_0_0.5px_rgba(13,13,13,0.12),0_2px_12px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_0_0_0.5px_rgba(247,245,243,0.12),0_4px_16px_rgba(0,0,0,0.5)]";
-const CARD_SHADOW_LIFTED =
-  "shadow-[0_0_0_0.5px_rgba(13,13,13,0.12),0_4px_8px_rgba(0,0,0,0.03),0_6px_44px_rgba(0,0,0,0.15)] dark:shadow-[0_0_0_0.5px_rgba(247,245,243,0.12),0_6px_44px_rgba(0,0,0,0.7)]";
-
 // The dots' pill while the hand is open: Cosmos's glass, a hairline with light caught on the top edge.
 // Shut, every layer keeps its place at zero alpha so the shadow fades instead of snapping.
 const PILL_GLASS =
@@ -250,7 +244,8 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
                 <span
                   className={cx(
                     "bg-paper relative block h-[120px] w-full overflow-hidden rounded-[3px] text-left transition-shadow duration-200 ease-out",
-                    isLifted ? CARD_SHADOW_LIFTED : CARD_SHADOW,
+                    // Resting on the page, or floating once lifted out of the hand
+                    isLifted ? "shadow-floating" : "shadow-raised",
                   )}
                 >
                   {/* A half-scale miniature of the page: laid out at 12px, drawn at 6px. */}

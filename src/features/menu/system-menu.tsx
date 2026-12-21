@@ -37,10 +37,10 @@ import { footerButtonClassName } from "../../utils/components/footer";
 const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
 const panelClassName =
-  "cosmos-menu-panel absolute bottom-full left-0 z-20 mb-2 w-[248px] max-w-[calc(100vw-1rem)] select-none overflow-hidden rounded-xl bg-white/95 p-2 text-[13px] text-neutral-950 shadow-xl backdrop-blur-xl focus:outline-none dark:bg-neutral-950/95 dark:text-neutral-50";
+  "cosmos-menu-panel absolute bottom-full left-0 z-20 mb-2 w-[248px] max-w-[calc(100vw-1rem)] select-none overflow-hidden rounded-xl bg-white/95 p-2 text-[13px] text-neutral-950 shadow-floating backdrop-blur-xl focus:outline-none dark:bg-neutral-900/95 dark:text-neutral-50";
 
 const rowBaseClassName =
-  "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 text-left transition-[background-color,transform,color] duration-150 ease-out";
+  "flex min-h-11 w-full items-center justify-between gap-3 rounded px-3 text-left transition-[background-color,transform,color] duration-150 ease-out";
 
 const actionRowClassName = cx(
   rowBaseClassName,

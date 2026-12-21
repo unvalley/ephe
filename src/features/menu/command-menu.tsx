@@ -324,7 +324,7 @@ export const CommandMenu = ({
       {open && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px] transition-opacity dark:bg-black/50"
+            className="fixed inset-0 z-40 bg-scrim transition-opacity"
             onClick={(e) => {
               // Only close if clicking on the backdrop itself, not its children
               if (e.target === e.currentTarget) {
@@ -340,14 +340,14 @@ export const CommandMenu = ({
             role="dialog"
             label="Command Menu"
             className={
-              "fixed top-[20%] left-1/2 z-50 w-[90vw] max-w-[640px] -translate-x-1/2 scale-100 transform overflow-hidden rounded-xl border border-neutral-200 bg-white opacity-100 shadow-2xl transition-all duration-100 dark:border-zinc-800 dark:bg-zinc-900"
+              "fixed top-[20%] left-1/2 z-50 w-[90vw] max-w-[640px] -translate-x-1/2 scale-100 transform overflow-hidden rounded-xl bg-white opacity-100 shadow-floating transition-all duration-100 dark:bg-neutral-900"
             }
             onClick={(e) => {
               // Prevent clicks inside the command menu from closing it
               e.stopPropagation();
             }}
           >
-            <div className="relative border-b border-neutral-200 dark:border-zinc-800">
+            <div className="relative border-b border-neutral-200/60 dark:border-white/10">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <MagnifyingGlassIcon className="size-4" weight="thin" />
               </div>
@@ -362,7 +362,7 @@ export const CommandMenu = ({
 
             <Command.List
               ref={listRef}
-              className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-zinc-700" // 高さを調整
+              className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-neutral-700" // 高さを調整
             >
               <Command.Empty className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 No results found.
@@ -379,10 +379,10 @@ export const CommandMenu = ({
                           key={command.id}
                           value={command.name}
                           onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-900 transition-colors hover:bg-neutral-100 aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:hover:bg-zinc-800 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
+                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded-md bg-neutral-100/80 text-neutral-900 transition-colors group-hover:bg-neutral-200 group-aria-selected:bg-primary-500/20 dark:bg-zinc-700/60 dark:text-neutral-100 dark:group-hover:bg-zinc-600 dark:group-aria-selected:bg-primary-600/20">
+                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
                               {command.icon}
                             </div>
                             <span className="flex-grow truncate">
@@ -411,7 +411,7 @@ export const CommandMenu = ({
                             </span>
                           </div>
                           {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none group-hover:border-neutral-300 sm:inline-block dark:border-zinc-700 dark:bg-zinc-800 dark:text-neutral-400">
+                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
                               {command.shortcut}
                             </kbd>
                           )}
@@ -432,16 +432,16 @@ export const CommandMenu = ({
                           key={command.id}
                           value={command.name}
                           onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-900 transition-colors hover:bg-neutral-100 aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:hover:bg-zinc-800 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
+                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded-md bg-neutral-100/80 text-neutral-900 transition-colors group-hover:bg-neutral-200 group-aria-selected:bg-primary-500/20 dark:bg-zinc-700/60 dark:text-neutral-100 dark:group-hover:bg-zinc-600 dark:group-aria-selected:bg-primary-600/20">
+                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
                               {command.icon}
                             </div>
                             <span className="flex-grow truncate">{command.name}</span>
                           </div>
                           {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none group-hover:border-neutral-300 sm:inline-block dark:border-zinc-700 dark:bg-zinc-800 dark:text-neutral-400">
+                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
                               {command.shortcut}
                             </kbd>
                           )}
@@ -462,16 +462,16 @@ export const CommandMenu = ({
                           key={command.id}
                           value={command.name}
                           onSelect={command.perform}
-                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-900 transition-colors hover:bg-neutral-100 aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:hover:bg-zinc-800 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
+                          className="group mt-1 flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-sm text-neutral-900 transition-colors aria-selected:bg-primary-500/10 aria-selected:text-primary-600 dark:text-neutral-100 dark:aria-selected:bg-primary-500/20 dark:aria-selected:text-primary-400"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded-md bg-neutral-100/80 text-neutral-900 transition-colors group-hover:bg-neutral-200 group-aria-selected:bg-primary-500/20 dark:bg-zinc-700/60 dark:text-neutral-100 dark:group-hover:bg-zinc-600 dark:group-aria-selected:bg-primary-600/20">
+                            <div className="flex size-5 flex-shrink-0 items-center justify-center rounded bg-neutral-100/80 text-neutral-900 transition-colors group-aria-selected:bg-primary-500/20 dark:bg-neutral-700/60 dark:text-neutral-100 dark:group-aria-selected:bg-primary-600/20">
                               {command.icon}
                             </div>
                             <span className="flex-grow truncate">{command.name}</span>
                           </div>
                           {command.shortcut && (
-                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none group-hover:border-neutral-300 sm:inline-block dark:border-zinc-700 dark:bg-zinc-800 dark:text-neutral-400">
+                            <kbd className="hidden flex-shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500 select-none sm:inline-block dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
                               {command.shortcut}
                             </kbd>
                           )}
@@ -482,12 +482,12 @@ export const CommandMenu = ({
               </Command.Group>
             </Command.List>
 
-            <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2 text-xs text-neutral-500 dark:border-zinc-800 dark:text-neutral-400">
+            <div className="flex items-center justify-between border-t border-neutral-200/60 px-3 py-2 text-xs text-neutral-500 dark:border-white/10 dark:text-neutral-400">
               <div className="flex items-center gap-1">
-                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-neutral-400">
+                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
                   ⌘
                 </kbd>
-                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-neutral-400">
+                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
                   k
                 </kbd>
                 <span className="ml-1">to close</span>
