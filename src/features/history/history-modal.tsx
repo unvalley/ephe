@@ -263,7 +263,7 @@ export const HistoryModal = ({ isOpen, onClose, initialTabIndex = 0 }: HistoryMo
                                     </button>
                                   </div>
                                 </div>
-                                <div className="prose prose-sm dark:prose-invert max-w-none flex-1 overflow-y-auto rounded border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-600 dark:bg-primary-600">
+                                <div className="flex-1 overflow-y-auto rounded border border-neutral-200 bg-neutral-50 p-4 text-sm leading-6 text-gray-700 dark:border-neutral-600 dark:bg-primary-600 dark:text-gray-300">
                                   {getSnapshotLineEntries(selectedSnapshot.content).map(({ key, line }) => (
                                     <div
                                       key={`${selectedSnapshot.id}-${key}`}
