@@ -4,8 +4,8 @@ import type { PaperMode } from "../../../utils/hooks/use-paper-mode";
 import { dotInkColor, EDITOR_LAYOUT } from "./paper-background";
 
 /**
- * A ripple through the dots paper, for no reason but the paper's own: click a
- * blank part of the sheet and a ring spreads from there, pushing each dot it
+ * A ripple through the dots paper, for no reason but the paper's own: click the
+ * margin beside the editor and a ring spreads from there, pushing each dot it
  * passes a little outward and darkening it, then fades.
  *
  * The dots stay the scroller's background. Only the dots the ring is passing
@@ -105,21 +105,10 @@ const paperOrigin = (view: EditorView) => ({
   y: view.documentTop,
 });
 
-/**
- * Whether a click landed on the paper rather than on the text: beside the text
- * column, above or below the lines, on an empty line, or past the end of one.
- */
-const isBlankPaper = (view: EditorView, x: number, y: number): boolean => {
-  const content = view.contentDOM.getBoundingClientRect();
-  const slack = CELL_PX / 2;
-  if (x < content.left + EDITOR_LAYOUT.paddingXPx - slack) return true;
-  if (x > content.right - EDITOR_LAYOUT.paddingXPx + slack) return true;
-  const height = y - view.documentTop;
-  if (height < 0) return true;
-  const line = view.lineBlockAtHeight(height);
-  if (height > line.bottom || line.length === 0) return true;
-  const end = view.coordsAtPos(line.to, -1);
-  return end !== null && y >= end.top && x > end.right + slack;
+/** Whether a click landed in the margins, left or right of the editor's column: inside it, a click is for writing. */
+const isInMargin = (view: EditorView, x: number): boolean => {
+  const column = view.contentDOM.getBoundingClientRect();
+  return x < column.left || x > column.right;
 };
 
 /** The colour the dots sit on: the scroller is clear, so it is whichever ancestor paints one. */
@@ -155,7 +144,7 @@ class PaperRippleView implements PluginValue {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     // A drag that selected text ends in a click too; only a plain click ripples.
     if (!this.view.state.selection.main.empty) return;
-    if (prefersReducedMotion() || !isBlankPaper(this.view, event.clientX, event.clientY)) return;
+    if (prefersReducedMotion() || !isInMargin(this.view, event.clientX)) return;
 
     const origin = paperOrigin(this.view);
     this.ripples.push({ x: event.clientX - origin.x, y: event.clientY - origin.y, startedAt: performance.now() });
