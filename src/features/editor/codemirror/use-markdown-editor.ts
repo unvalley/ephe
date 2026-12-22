@@ -27,6 +27,7 @@ import { focusModeExtension } from "./focus-mode";
 import { typewriterPlaceholder } from "./typewriter-placeholder";
 import { isPersistedEdit } from "./persisted-edit";
 import { usePaperMode } from "../../../utils/hooks/use-paper-mode";
+import { paperRipple } from "./paper-ripple";
 
 const useTaskHandler = () => {
   const { taskAutoFlushMode } = useTaskAutoFlush();
@@ -82,6 +83,7 @@ export const useMarkdownEditor = (
   const themeCompartment = useRef(new Compartment()).current;
   const highlightCompartment = useRef(new Compartment()).current;
   const focusModeCompartment = useRef(new Compartment()).current;
+  const paperRippleCompartment = useRef(new Compartment()).current;
 
   // Tracks the last value the editor itself pushed into `content`. When the
   // sync effect below sees `content` equal this ref, it knows the value is its
@@ -163,6 +165,7 @@ export const useMarkdownEditor = (
         themeCompartment.of(editorTheme),
         highlightCompartment.of(editorHighlightStyle),
         focusModeCompartment.of(isFocusMode ? focusModeExtension : []),
+        paperRippleCompartment.of(paperRipple(paperMode, isDarkMode)),
         // Only show placeholder on non-mobile devices
         ...(isMobile ? [] : [typewriterPlaceholder()]),
 
@@ -214,6 +217,13 @@ export const useMarkdownEditor = (
       effects: focusModeCompartment.reconfigure(isFocusMode ? focusModeExtension : []),
     });
   }, [focusModeCompartment.reconfigure, isFocusMode]);
+
+  // Follow the paper: only dots ripple, in the ink of the current theme
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: paperRippleCompartment.reconfigure(paperRipple(paperMode, isDarkMode)) });
+  }, [paperRippleCompartment.reconfigure, paperMode, isDarkMode]);
 
   // Listen for external content updates
   // - text edit emits storage event
