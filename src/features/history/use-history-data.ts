@@ -4,14 +4,16 @@ import { type CompletedTask, taskStorage } from "../editor/tasks/task-storage";
 import { LOCAL_STORAGE_KEYS } from "../../utils/constants";
 import { showToast } from "../../utils/components/toast";
 
-/** Runs `action` and reports how it went with a toast. */
-const runWithToast = (action: () => void, successMessage: string, failureMessage: string) => {
+/** Runs `action` and reports how it went with a toast. Returns whether it succeeded. */
+const runWithToast = (action: () => void, successMessage: string, failureMessage: string): boolean => {
   try {
     action();
     showToast(successMessage, "success");
+    return true;
   } catch (error) {
     console.error(`${failureMessage}:`, error);
     showToast(failureMessage, "error");
+    return false;
   }
 };
 
@@ -73,7 +75,7 @@ export const useHistoryData = (isOpen: boolean) => {
   };
 
   const handleDeleteSnapshot = (id: string) => {
-    runWithToast(
+    return runWithToast(
       () => {
         snapshotStorage.deleteById(id);
         setSnapshots(snapshots.filter((snapshot) => snapshot.id !== id));
@@ -95,7 +97,7 @@ export const useHistoryData = (isOpen: boolean) => {
   };
 
   const handleDeleteAllSnapshots = () => {
-    runWithToast(
+    return runWithToast(
       () => {
         snapshotStorage.deleteAll();
         setSnapshots([]);

@@ -50,8 +50,9 @@ type SnapshotsPanelProps = {
   selectedSnapshot: Snapshot | null;
   onSelect: (snapshot: Snapshot | null) => void;
   onRestore: (snapshot: Snapshot) => void;
-  onDelete: (id: string) => void;
-  onDeleteAll: () => void;
+  /** Both return whether the deletion succeeded. */
+  onDelete: (id: string) => boolean;
+  onDeleteAll: () => boolean;
 };
 
 export const SnapshotsPanel = ({
@@ -65,7 +66,7 @@ export const SnapshotsPanel = ({
 }: SnapshotsPanelProps) => {
   const handleDelete = (snapshot: Snapshot) => {
     if (!confirm("Are you sure you want to delete this snapshot?")) return;
-    onDelete(snapshot.id);
+    if (!onDelete(snapshot.id)) return;
 
     // Select the neighbour above, or the one below when the first was deleted
     const index = snapshots.findIndex((s) => s.id === snapshot.id);
@@ -74,10 +75,8 @@ export const SnapshotsPanel = ({
   };
 
   const handleDeleteAll = () => {
-    if (confirm("Are you sure you want to delete all snapshots? This action cannot be undone.")) {
-      onDeleteAll();
-      onSelect(null);
-    }
+    if (!confirm("Are you sure you want to delete all snapshots? This action cannot be undone.")) return;
+    if (onDeleteAll()) onSelect(null);
   };
 
   return (
