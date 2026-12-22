@@ -31,12 +31,26 @@ export const generateTaskIdentifier = (taskContent: string): string => {
 const createTaskStorage = (storage: StorageProvider): TaskStorage => {
   const baseStorage = createStorage<CompletedTask>(storage, LOCAL_STORAGE_KEYS.COMPLETED_TASKS);
 
+  // Both run while a task is being toggled in the editor, which must go on even if the record cannot be kept
+  const save = (task: CompletedTask): void => {
+    try {
+      baseStorage.save(task);
+    } catch (error) {
+      console.error("Error saving task:", error);
+    }
+  };
+
   const deleteByIdentifier = (taskIdentifier: string): void => {
-    baseStorage.deleteWhere((task) => task.taskIdentifier === taskIdentifier);
+    try {
+      baseStorage.deleteWhere((task) => task.taskIdentifier === taskIdentifier);
+    } catch (error) {
+      console.error("Error deleting task by identifier:", error);
+    }
   };
 
   return {
     ...baseStorage,
+    save,
     deleteByIdentifier,
   };
 };

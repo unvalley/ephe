@@ -89,31 +89,20 @@ export const createStorage = <T extends { id: string } & DatedItem>(
     }
   };
 
+  // Writes throw when storage is full or blocked, so callers can tell the user
   const save = (item: T): void => {
-    try {
-      storage.setItem(storageKey, JSON.stringify([item, ...getAll()]));
-    } catch (error) {
-      console.error(`Error saving item to ${storageKey}:`, error);
-    }
+    storage.setItem(storageKey, JSON.stringify([item, ...getAll()]));
   };
 
   const deleteWhere = (shouldDelete: (item: T) => boolean): void => {
-    try {
-      const remainingItems = getAll().filter((item) => !shouldDelete(item));
-      storage.setItem(storageKey, JSON.stringify(remainingItems));
-    } catch (error) {
-      console.error(`Error deleting items from ${storageKey}:`, error);
-    }
+    const remainingItems = getAll().filter((item) => !shouldDelete(item));
+    storage.setItem(storageKey, JSON.stringify(remainingItems));
   };
 
   const deleteById = (id: string): void => deleteWhere((item) => item.id === id);
 
   const deleteAll = (): void => {
-    try {
-      storage.setItem(storageKey, JSON.stringify([]));
-    } catch (error) {
-      console.error(`Error purging items from ${storageKey}:`, error);
-    }
+    storage.setItem(storageKey, JSON.stringify([]));
   };
 
   const getByDate = (filter?: DateFilter): Record<string, T[]> => groupItemsByDate(filterItemsByDate(getAll(), filter));
