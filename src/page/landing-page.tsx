@@ -3,9 +3,9 @@ export const LandingPage = () => {
     <div className="bg-dots-paper flex min-h-screen flex-col items-center justify-center px-4 py-20 antialiased">
       <div className="w-full max-w-lg space-y-12 sm:space-y-12">
         <div className="space-y-2 sm:space-y-2">
-          <p className="">
+          <h1>
             <samp>Ephe</samp> is :
-          </p>
+          </h1>
           <ol className="list-inside list-decimal">
             <li>A markdown paper to organize your daily todos and thoughts.</li>
             <li>

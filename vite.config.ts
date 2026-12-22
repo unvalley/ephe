@@ -5,6 +5,7 @@ import wasm from "vite-plugin-wasm";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
+import { staticPages } from "./src/scripts/static-pages.ts";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     wasm(),
     tailwindcss(),
+    staticPages(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "inline",
@@ -20,7 +22,8 @@ export default defineConfig({
       manifest: {
         name: "Ephe - Ephemeral Markdown Paper",
         short_name: "Ephe",
-        description: "Ephe is an ephemeral markdown paper. Organize your day with ease.",
+        description:
+          "Ephe is a free, open-source Markdown paper for daily todos and thoughts. One clean page in your browser. No installs, no sign-up.",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",
@@ -50,6 +53,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,wasm}"],
+        globIgnores: ["404.html", "ogp.png"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MiB
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/_/, /\/[^/?]+\.[^/]+$/],
