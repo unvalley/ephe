@@ -30,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
           cache: 'pnpm'
 
       - name: Cache pnpm dependencies
@@ -60,6 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
           cache: 'pnpm'
 
       - name: Restore pnpm dependencies
@@ -86,6 +88,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
           cache: 'pnpm'
 
       - name: Restore pnpm dependencies
