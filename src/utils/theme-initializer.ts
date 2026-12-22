@@ -11,14 +11,8 @@ export type ColorTheme = (typeof COLOR_THEME)[keyof typeof COLOR_THEME];
 // Apply theme to document based on current settings
 export const applyTheme = (theme: ColorTheme): void => {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-  if (theme === COLOR_THEME.SYSTEM && prefersDark) {
-    document.documentElement.classList.add("dark");
-  } else if (theme === COLOR_THEME.DARK) {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
+  const isDark = theme === COLOR_THEME.DARK || (theme === COLOR_THEME.SYSTEM && prefersDark);
+  document.documentElement.classList.toggle("dark", isDark);
 };
 
 // This script runs immediately to set theme before CSS loads

@@ -9,10 +9,6 @@ export const editorModeAtom = atomWithStorage<EditorMode>(LOCAL_STORAGE_KEYS.EDI
 export const useEditorMode = () => {
   const [editorMode, setEditorMode] = useAtom(editorModeAtom);
 
-  const toggleEditorMode = () => {
-    setEditorMode((prev) => (prev === "single" ? "multi" : "single"));
-  };
-
   const setSingleMode = () => {
     setEditorMode("single");
   };
@@ -23,10 +19,7 @@ export const useEditorMode = () => {
 
   return {
     editorMode,
-    toggleEditorMode,
     setSingleMode,
     setMultiMode,
-    isSingleMode: editorMode === "single",
-    isMultiMode: editorMode === "multi",
   };
 };

@@ -91,47 +91,42 @@ export const useMarkdownEditor = (
   // and must not roll the editor back.
   const lastWroteFromEditorRef = useRef<string | null>(null);
 
-  const debouncedSetContent = useDebouncedCallback((newContent: string) => {
+  const saveContent = (newContent: string) => {
     lastWroteFromEditorRef.current = newContent;
-    // Only update if content actually changed to prevent unnecessary updates
-    setContent((prevContent) => (prevContent !== newContent ? newContent : prevContent));
+    setContent(newContent);
     // Call onChange callback if provided (for multi-editor)
     onChange?.(newContent);
-  }, 300);
+  };
+
+  const debouncedSaveContent = useDebouncedCallback(saveContent, 300);
 
   useEffect(() => {
     return () => {
-      debouncedSetContent.cancel();
+      debouncedSaveContent.cancel();
     };
-  }, [debouncedSetContent]);
+  }, [debouncedSaveContent]);
 
   const onFormat = async () => {
     const view = viewRef.current;
-    if (!view) return false;
+    if (!view) return;
     if (!formatterRef.current) {
       showToast("Formatter not initialized yet", "error");
-      return false;
+      return;
     }
     try {
       const formattedText = await formatEditorView(view, formatterRef.current);
       if (formattedText !== null) {
-        // Persist formatted content to state/storage and notify listeners
-        lastWroteFromEditorRef.current = formattedText;
-        setContent((prevContent) => (prevContent !== formattedText ? formattedText : prevContent));
-        onChange?.(formattedText);
+        saveContent(formattedText);
       }
-      return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown";
       showToast(`Error formatting document: ${message}`, "error");
-      return false;
     }
   };
 
-  const onSaveSnapshot = async () => {
+  const onSaveSnapshot = () => {
     const view = viewRef.current;
-    if (!view) return false;
-    return saveSnapshotWithToast(view.state.doc.toString());
+    if (view) saveSnapshotWithToast(view.state.doc.toString());
   };
 
   useLayoutEffect(() => {
@@ -158,7 +153,7 @@ export const useMarkdownEditor = (
         EditorView.updateListener.of((update) => {
           // Skip programmatic changes (restore, external sync); save anything the user did, undo included
           if (update.transactions.some(isPersistedEdit)) {
-            debouncedSetContent(update.state.doc.toString());
+            debouncedSaveContent(update.state.doc.toString());
           }
         }),
 
@@ -181,7 +176,7 @@ export const useMarkdownEditor = (
           {
             key: "Mod-Shift-s",
             run: () => {
-              void onSaveSnapshot();
+              onSaveSnapshot();
               return true;
             },
             preventDefault: true,
@@ -250,23 +245,16 @@ export const useMarkdownEditor = (
     }
 
     // Update the editor with the new content while preserving cursor position
-    const currentSelection = view.state.selection.main;
-    const currentAnchor = currentSelection.anchor;
-    const currentHead = currentSelection.head;
+    const { anchor, head } = view.state.selection.main;
 
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: content },
       selection: {
-        anchor: Math.min(currentAnchor, content.length),
-        head: Math.min(currentHead, content.length),
+        anchor: Math.min(anchor, content.length),
+        head: Math.min(head, content.length),
       },
     });
   }, [content]);
 
-  return {
-    editor: editorRef,
-    view: viewRef,
-    onFormat: viewRef.current ? () => onFormat() : undefined,
-    onSaveSnapshot: viewRef.current ? () => onSaveSnapshot() : undefined,
-  };
+  return { editor: editorRef, view: viewRef };
 };

@@ -3,19 +3,17 @@ export type StorageProvider = {
   setItem: (key: string, value: string) => void;
 };
 
-// Define a DateFilter type to be reused
-export type DateFilter = {
+type DateFilter = {
   year?: number;
   month?: number;
   day?: number;
 };
 
-// Base Storage interface using function properties
-type Storage<T> = {
+export type ItemStorage<T> = {
   getAll: () => T[];
-  getById: (id: string) => T | null;
   save: (item: T) => void;
   deleteById: (id: string) => void;
+  deleteWhere: (shouldDelete: (item: T) => boolean) => void;
   deleteAll: () => void;
   getByDate: (filter?: DateFilter) => Record<string, T[]>;
 };
@@ -34,7 +32,7 @@ type DatedItem = { timestamp?: string; completedAt?: string };
 
 const getItemDate = (item: DatedItem): string => item.timestamp || item.completedAt || "";
 
-export const filterItemsByDate = <T extends DatedItem>(items: T[], filter?: DateFilter): T[] => {
+const filterItemsByDate = <T extends DatedItem>(items: T[], filter?: DateFilter): T[] => {
   if (!filter) return items;
 
   return items.filter((item) => {
@@ -56,7 +54,7 @@ export const filterItemsByDate = <T extends DatedItem>(items: T[], filter?: Date
   });
 };
 
-export const groupItemsByDate = <T extends DatedItem>(items: T[]): Record<string, T[]> => {
+const groupItemsByDate = <T extends DatedItem>(items: T[]): Record<string, T[]> => {
   const itemsByDate: Record<string, T[]> = {};
 
   for (const item of items) {
@@ -80,7 +78,7 @@ export const groupItemsByDate = <T extends DatedItem>(items: T[]): Record<string
 export const createStorage = <T extends { id: string } & DatedItem>(
   storage: StorageProvider,
   storageKey: string,
-): Storage<T> => {
+): ItemStorage<T> => {
   const getAll = (): T[] => {
     try {
       const itemsJson = storage.getItem(storageKey);
@@ -91,45 +89,29 @@ export const createStorage = <T extends { id: string } & DatedItem>(
     }
   };
 
-  const getById = (id: string): T | null => {
-    const items = getAll();
-    return items.find((item) => item.id === id) || null;
-  };
-
+  // Writes throw when storage is full or blocked, so callers can tell the user
   const save = (item: T): void => {
-    try {
-      const existingItems = getAll();
-      storage.setItem(storageKey, JSON.stringify([item, ...existingItems]));
-    } catch (error) {
-      console.error(`Error saving item to ${storageKey}:`, error);
-    }
+    storage.setItem(storageKey, JSON.stringify([item, ...getAll()]));
   };
 
-  const deleteById = (id: string): void => {
-    try {
-      const items = getAll();
-      const updatedItems = items.filter((item) => item.id !== id);
-      storage.setItem(storageKey, JSON.stringify(updatedItems));
-    } catch (error) {
-      console.error(`Error deleting item from ${storageKey}:`, error);
-    }
+  const deleteWhere = (shouldDelete: (item: T) => boolean): void => {
+    const remainingItems = getAll().filter((item) => !shouldDelete(item));
+    storage.setItem(storageKey, JSON.stringify(remainingItems));
   };
+
+  const deleteById = (id: string): void => deleteWhere((item) => item.id === id);
 
   const deleteAll = (): void => {
-    try {
-      storage.setItem(storageKey, JSON.stringify([]));
-    } catch (error) {
-      console.error(`Error purging items from ${storageKey}:`, error);
-    }
+    storage.setItem(storageKey, JSON.stringify([]));
   };
 
   const getByDate = (filter?: DateFilter): Record<string, T[]> => groupItemsByDate(filterItemsByDate(getAll(), filter));
 
   return {
     getAll,
-    getById,
     save,
     deleteById,
+    deleteWhere,
     deleteAll,
     getByDate,
   };

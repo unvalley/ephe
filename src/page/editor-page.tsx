@@ -24,9 +24,7 @@ export const EditorPage = () => {
   const { editorMode } = useEditorMode();
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [historyModalTabIndex, setHistoryModalTabIndex] = useState(0);
-  // Track any modal being open
-  const isAnyModalOpen = historyModalOpen;
-  const { isCommandMenuOpen, closeCommandMenu } = useCommandK(isAnyModalOpen);
+  const { isCommandMenuOpen, closeCommandMenu } = useCommandK(historyModalOpen);
   const multiEditorRef = useRef<MultiEditorRef>(null);
   const singleEditorRef = useRef<SingleEditorRef>(null);
   const editorSlotRef = useRef<HTMLDivElement>(null);
@@ -67,11 +65,8 @@ export const EditorPage = () => {
     const handleContentRestored = (event: CustomEvent<{ content: string }>) => {
       const restoredContent = event.detail.content;
       // Route to appropriate editor based on mode
-      if (editorMode === "multi" && multiEditorRef.current) {
-        multiEditorRef.current.setContent(restoredContent);
-      } else if (editorMode === "single" && singleEditorRef.current) {
-        singleEditorRef.current.setContent(restoredContent);
-      }
+      const editor = editorMode === "multi" ? multiEditorRef.current : singleEditorRef.current;
+      editor?.setContent(restoredContent);
     };
     window.addEventListener("ephe:content-restored", handleContentRestored as EventListener);
     return () => {
@@ -155,7 +150,6 @@ export const EditorPage = () => {
           }
         />
         <CommandMenu
-          aria-modal="true"
           open={isCommandMenuOpen}
           onClose={handleCommandMenuClose}
           editorContent={

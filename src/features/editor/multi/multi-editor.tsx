@@ -49,7 +49,7 @@ export const MultiDocumentEditor = ({
   }
   const pageTransition: PageTransition = { direction, shift: reduceMotion ? 0 : PAGE_SHIFT_PX };
 
-  // Save document content immediately when user types
+  // Writes content into the document being edited
   const saveDocument = useCallback(
     (content: string) => {
       setDocuments((prev) => {
@@ -72,21 +72,12 @@ export const MultiDocumentEditor = ({
       // Save current document content before switching
       const currentEditor = editorRef.current;
       if (currentEditor?.view) {
-        const currentContent = currentEditor.view.state.doc.toString();
-        setDocuments((prev) => {
-          const updated = [...prev];
-          updated[activeIndex] = {
-            ...updated[activeIndex],
-            content: currentContent,
-            lastModified: Date.now(),
-          };
-          return updated;
-        });
+        saveDocument(currentEditor.view.state.doc.toString());
       }
 
       setActiveIndex(newIndex);
     },
-    [activeIndex, documents.length, setDocuments],
+    [activeIndex, documents.length, saveDocument, setActiveIndex],
   );
 
   useImperativeHandle(
@@ -99,23 +90,12 @@ export const MultiDocumentEditor = ({
         return editorRef.current?.getCurrentContent() ?? documents[activeIndex]?.content ?? "";
       },
       setContent: (content: string) => {
-        // Update document in state
-        setDocuments((prev) => {
-          const updated = [...prev];
-          updated[activeIndex] = {
-            ...updated[activeIndex],
-            content,
-            lastModified: Date.now(),
-          };
-          return updated;
-        });
-
-        // Update editor view
+        saveDocument(content);
         editorRef.current?.setContent(content);
       },
       navigateToDocument,
     }),
-    [navigateToDocument, documents, activeIndex, setDocuments],
+    [navigateToDocument, documents, activeIndex, saveDocument],
   );
 
   // Reset scroll position immediately when document changes
