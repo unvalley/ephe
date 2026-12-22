@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24.24.0"
+  },
   "scripts": {
     "dev": "pnpm run copy:wasm && vite",
     "build": "pnpm run copy:wasm && tsc && vite build",
