@@ -172,7 +172,13 @@ export const DocumentDock = ({ onNavigate }: DocumentDockProps) => {
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hover only opens the previews; the dots below carry the keyboard path
-    <div ref={dockRef} className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+    <div
+      ref={dockRef}
+      // Shown down to the width of the open hand, so a half-screen window keeps it and a phone does not
+      className="relative hidden min-[512px]:block"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       {/* The hand. Its box spans the whole fan and the gap down to the dots, so the pointer never leaves the dock on the way up. */}
       <div
         aria-hidden="true"

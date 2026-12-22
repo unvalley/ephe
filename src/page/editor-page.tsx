@@ -18,7 +18,6 @@ import { editorContentAtom } from "../utils/atoms/editor";
 import { Footer, FooterButton } from "../utils/components/footer";
 import { useCommandK } from "../utils/hooks/use-command-k";
 import { useEditorMode } from "../utils/hooks/use-editor-mode";
-import { useMobileDetector } from "../utils/hooks/use-mobile-detector";
 import { PAPER_SURFACE_CLASS } from "../utils/hooks/use-paper-mode";
 
 export const EditorPage = () => {
@@ -37,7 +36,6 @@ export const EditorPage = () => {
     return surface;
   });
   const [editorContent] = useAtom(editorContentAtom);
-  const { isMobile } = useMobileDetector();
 
   useLayoutEffect(() => {
     const editorSlot = editorSlotRef.current;
@@ -137,7 +135,7 @@ export const EditorPage = () => {
             />
           }
           centerContent={
-            isMobile || editorMode === "single" ? null : (
+            editorMode === "single" ? null : (
               <DocumentDock
                 onNavigate={(index) => {
                   multiEditorRef.current?.navigateToDocument(index);
