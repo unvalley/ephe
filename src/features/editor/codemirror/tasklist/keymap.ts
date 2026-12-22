@@ -1,12 +1,10 @@
 import { indentMore, indentLess } from "@codemirror/commands";
-import { indentUnit } from "@codemirror/language";
 import { type KeyBinding, type EditorView, keymap } from "@codemirror/view";
-import { Prec } from "@codemirror/state";
+import { type Line, Prec } from "@codemirror/state";
 import {
   isTaskLine,
   isTaskLineEndsWithSpace,
   isRegularListLine,
-  isEmptyListLine,
   parseTaskLine,
   parseEmptyListLine,
 } from "./task-list-utils";
@@ -24,26 +22,13 @@ const getIndentLength = (lineText: string): number => {
   return match ? match[1].length : 0;
 };
 
-// Check if cursor is positioned right after task in a task line
-const isCursorAfterTask = (
-  lineText: string,
-  cursorPos: number,
-  lineFrom: number,
-): { isAfterTask: boolean; indent: string; bullet: string } => {
-  const parsed = parseTaskLine(lineText);
-  if (!parsed) {
-    return { isAfterTask: false, indent: "", bullet: "" };
-  }
-
-  const { indent, bullet } = parsed;
-  const taskStart = lineFrom + indent.length + bullet.length + 1; // after "- " or "* "
-  const taskEnd = taskStart + TASK_WITH_WHITESPACE;
-
-  return {
-    isAfterTask: cursorPos === taskEnd,
-    indent,
-    bullet,
-  };
+/** Replaces a line with `prefix + rest`, leaving the cursor between the two. */
+const replaceLine = (view: EditorView, line: Line, prefix: string, rest: string, userEvent: string): void => {
+  view.dispatch({
+    changes: { from: line.from, to: line.to, insert: prefix + rest },
+    selection: { anchor: line.from + prefix.length },
+    userEvent,
+  });
 };
 
 export const taskKeyBindings: readonly KeyBinding[] = [
@@ -64,58 +49,21 @@ export const taskKeyBindings: readonly KeyBinding[] = [
         return indentMore(view);
       }
 
-      const { head } = state.selection.main;
-      const currentLine = state.doc.lineAt(head);
-      const currentLineText = currentLine.text;
-
-      // Handle both task lines and regular list lines
-      if (!isTaskLine(currentLineText) && !isRegularListLine(currentLineText)) {
+      const line = state.doc.lineAt(state.selection.main.head);
+      const isTask = isTaskLine(line.text);
+      if (!isTask && !isRegularListLine(line.text)) {
         return indentMore(view);
       }
 
-      const currentIndentLength = getIndentLength(currentLineText);
-      const indentUnitStr = state.facet(indentUnit);
-      const indentUnitLength = indentUnitStr.length;
-
-      // Skip if indent unit is invalid
-      if (indentUnitLength <= 0) {
-        return false;
+      if (line.number > 1) {
+        // An item nests at most one level below a previous line of its own kind (task or
+        // regular list), and does not nest further below anything else
+        const prevText = state.doc.line(line.number - 1).text;
+        const isSameKind = isTask ? isTaskLine(prevText) : isRegularListLine(prevText);
+        const parentIndent = isSameKind ? getIndentLength(prevText) : 0;
+        if (getIndentLength(line.text) > parentIndent) return true;
       }
 
-      // Check previous line if current line is not the first
-      if (currentLine.number > 1) {
-        const prevLine = state.doc.line(currentLine.number - 1);
-        const prevLineText = prevLine.text;
-
-        // Apply nesting logic for both task lines and regular list lines
-        const isCurrentTask = isTaskLine(currentLineText);
-        const isCurrentRegularList = isRegularListLine(currentLineText);
-        const isPrevTask = isTaskLine(prevLineText);
-        const isPrevRegularList = isRegularListLine(prevLineText);
-
-        // Allow indenting if previous line is the same type (task or regular list)
-        if ((isCurrentTask && isPrevTask) || (isCurrentRegularList && isPrevRegularList)) {
-          const prevIndentLength = getIndentLength(prevLineText);
-
-          // Prevent nesting more than one level deeper than the previous line
-          const maxAllowedIndent = prevIndentLength + indentUnitLength;
-          const newIndentLength = currentIndentLength + indentUnitLength;
-
-          if (newIndentLength > maxAllowedIndent) {
-            return true; // Block the tab if it would create too deep nesting
-          }
-
-          // Allow indenting within the limit
-          return indentMore(view);
-        }
-
-        // If previous line is not the same type, block indenting for nested items
-        if ((isCurrentTask || isCurrentRegularList) && currentIndentLength > 0) {
-          return true; // Block indent for nested items without suitable sibling
-        }
-      }
-
-      // Use default indentMore for all other cases
       return indentMore(view);
     },
   },
@@ -152,19 +100,12 @@ export const taskKeyBindings: readonly KeyBinding[] = [
       const pos = selection.main.head;
       const line = state.doc.lineAt(pos);
 
-      // Check if cursor is right after task "[ ] " in a task line
-      const taskInfo = isCursorAfterTask(line.text, pos, line.from);
-      if (taskInfo.isAfterTask && pos < line.to) {
-        const { indent, bullet } = taskInfo;
-        const newListLine = `${indent}${bullet} `;
-        const contentAfterTask = line.text.substring(pos - line.from);
+      const task = parseTaskLine(line.text);
+      const taskPrefix = task ? `${task.indent}${task.bullet} ` : "";
 
-        view.dispatch({
-          changes: { from: line.from, to: line.to, insert: newListLine + contentAfterTask },
-          selection: { anchor: line.from + newListLine.length },
-          userEvent: "delete.task",
-        });
-
+      // Right after "[ ] " with content following: drop the box, keep the list item
+      if (task && pos === line.from + taskPrefix.length + TASK_WITH_WHITESPACE && pos < line.to) {
+        replaceLine(view, line, taskPrefix, line.text.substring(pos - line.from), "delete.task");
         return true;
       }
 
@@ -174,38 +115,17 @@ export const taskKeyBindings: readonly KeyBinding[] = [
         return false;
       }
 
-      if (isTaskLineEndsWithSpace(line.text)) {
-        // Convert empty task line to regular list line instead of deleting the entire line
-        const parsed = parseTaskLine(line.text);
-        if (parsed) {
-          const { indent, bullet } = parsed;
-          const newListLine = `${indent}${bullet} `;
-
-          view.dispatch({
-            changes: { from: line.from, to: line.to, insert: newListLine },
-            selection: { anchor: line.from + newListLine.length },
-            userEvent: "delete.task-to-list",
-          });
-
-          return true; // Suppress default Delete behavior
-        }
+      // Convert empty task line to regular list line instead of deleting the entire line
+      if (task && isTaskLineEndsWithSpace(line.text)) {
+        replaceLine(view, line, taskPrefix, "", "delete.task-to-list");
+        return true;
       }
 
       // Handle empty regular list lines - convert to plain text
-      if (isEmptyListLine(line.text)) {
-        const parsed = parseEmptyListLine(line.text);
-        if (parsed) {
-          const { indent } = parsed;
-          const newPlainLine = indent;
-
-          view.dispatch({
-            changes: { from: line.from, to: line.to, insert: newPlainLine },
-            selection: { anchor: line.from + newPlainLine.length },
-            userEvent: "delete.list-to-text",
-          });
-
-          return true; // Suppress default Delete behavior
-        }
+      const emptyListItem = parseEmptyListLine(line.text);
+      if (emptyListItem) {
+        replaceLine(view, line, emptyListItem.indent, "", "delete.list-to-text");
+        return true;
       }
 
       // Use default Delete behavior if pattern doesn't match

@@ -48,9 +48,5 @@ export const useUserActivity = (options: UseUserActivityOptions = {}) => {
     };
   }, [stopTyping, stopScrolling]);
 
-  return {
-    isHidden: isTyping || isScrolling,
-    isTyping,
-    isScrolling,
-  };
+  return { isHidden: isTyping || isScrolling };
 };

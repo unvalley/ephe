@@ -2,10 +2,9 @@ import { useAtom, useAtomValue } from "jotai";
 import { m, type Transition, useReducedMotion } from "motion/react";
 import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { activeDocumentIndexAtom, documentsAtom } from "../../../utils/atoms/multi-document";
+import { cx } from "../../../utils/cx";
 import { currentFontValueAtom } from "../../../utils/hooks/use-font";
 import { getDocumentTitle } from "./document-title";
-
-const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
 // Grace period after the pointer leaves, so a diagonal move from the dots up to a
 // card does not shut the hand on the way.

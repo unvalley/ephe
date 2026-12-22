@@ -1,17 +1,10 @@
-import {
-  EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-  Decoration,
-  type DecorationSet,
-  type PluginValue,
-} from "@codemirror/view";
+import { EditorView, ViewPlugin, type ViewUpdate, Decoration, type DecorationSet } from "@codemirror/view";
 import { StateEffect, StateField, RangeSetBuilder, type Line } from "@codemirror/state";
 import { findTaskSection } from "./task-section-utils";
 import type { OnTaskClosed } from ".";
 
 export type TaskHandler = {
-  onTaskClosed: ({ taskContent, originalLine, section }: OnTaskClosed) => void;
+  onTaskClosed: (closed: OnTaskClosed) => void;
   onTaskOpen: (taskContent: string) => void;
 };
 
@@ -23,8 +16,6 @@ type TaskInfo = {
   to: number; // end position of the task (']' next)
   contentPos: number; // position of the task content ('[' next)
   checked: boolean; // task state
-  line: number; // Line number containing the task
-  key: string; // Unique identifier for the task
 };
 
 // Effect to track the task being hovered over
@@ -42,10 +33,6 @@ const taskHoverStyle = Decoration.mark({
   inclusive: false,
 });
 
-type TaskPluginValue = PluginValue & {
-  taskHandler?: TaskHandler;
-};
-
 // Single global task handler instance
 let globalTaskHandler: TaskHandler | undefined;
 
@@ -53,75 +40,48 @@ export const registerTaskHandler = (handler: TaskHandler | undefined): void => {
   globalTaskHandler = handler;
 };
 
-const getRegisteredTaskHandler = (): TaskHandler | undefined => {
-  return globalTaskHandler;
-};
-
-// Utility to generate a unique key for a task
-const getTaskKey = (lineNumber: number, content: string): string => {
-  return `${lineNumber}:${content.trim()}`;
-};
-
 const parseTaskInfo = (line: Line): TaskInfo | null => {
   const match = line.text.match(taskItemRegex);
   if (!match) return null;
 
-  // Position of '['
-  const taskStartPos = (match.index || 0) + match[1].length;
-  const from = line.from + taskStartPos;
-  const checkChar = match[2];
+  const from = line.from + match[1].length; // Position of '['
   return {
     from,
     to: from + 3, // '[' + content + ']' = 3 chars
     contentPos: from + 1, // next of '['
-    checked: checkChar === "x" || checkChar === "X",
-    line: line.number,
-    key: getTaskKey(line.number, line.text.substring(taskStartPos + 3)),
+    checked: match[2] !== " ",
   };
+};
+
+// Pointer style for the tasks in the visible portion of the document only
+const createTaskDecorations = (view: EditorView): DecorationSet => {
+  const builder = new RangeSetBuilder<Decoration>();
+  const { doc } = view.state;
+
+  for (const { from, to } of view.visibleRanges) {
+    for (let pos = from; pos <= to; ) {
+      const line = doc.lineAt(pos);
+      const task = parseTaskInfo(line);
+      if (task) builder.add(task.from, task.to, taskBaseStyle);
+
+      pos = line.to + 1;
+    }
+  }
+  return builder.finish();
 };
 
 export const taskDecoration = ViewPlugin.fromClass(
   class {
-    taskes: TaskInfo[] = [];
     decorations: DecorationSet;
 
     constructor(view: EditorView) {
-      this.taskes = this.findAllTaskes(view);
-      this.decorations = this.createBaseDecorations(this.taskes);
+      this.decorations = createTaskDecorations(view);
     }
 
-    // Detect tasks in the visible portion of the document only
-    findAllTaskes(view: EditorView): TaskInfo[] {
-      const result: TaskInfo[] = [];
-      const { doc } = view.state;
-
-      for (const { from, to } of view.visibleRanges) {
-        for (let pos = from; pos <= to; ) {
-          const line = doc.lineAt(pos);
-          const task = parseTaskInfo(line);
-          if (task) result.push(task);
-
-          pos = line.to + 1;
-        }
-      }
-      return result;
-    }
-
-    // Create base decorations for all tasks
-    createBaseDecorations(taskes: TaskInfo[]): DecorationSet {
-      const builder = new RangeSetBuilder<Decoration>();
-      for (const { from, to } of taskes) {
-        builder.add(from, to, taskBaseStyle);
-      }
-      return builder.finish();
-    }
-
-    // Detect tasks when the document or visible range changes
+    // Keep task decorations in sync with document edits and scrolling
     update(update: ViewUpdate) {
       if (update.docChanged || update.viewportChanged) {
-        // Keep task decorations in sync with document edits and scrolling.
-        this.taskes = this.findAllTaskes(update.view);
-        this.decorations = this.createBaseDecorations(this.taskes);
+        this.decorations = createTaskDecorations(update.view);
       }
     }
   },
@@ -138,15 +98,7 @@ export const taskHoverField = StateField.define<DecorationSet>({
     decorations = decorations.map(tr.changes);
     for (const e of tr.effects) {
       if (e.is(hoverTask)) {
-        const hoverInfo = e.value;
-        if (hoverInfo) {
-          // Create a new hover decoration
-          const builder = new RangeSetBuilder<Decoration>();
-          builder.add(hoverInfo.from, hoverInfo.to, taskHoverStyle);
-          return builder.finish();
-        }
-        // Clear hover decoration
-        return Decoration.none;
+        return e.value ? Decoration.set(taskHoverStyle.range(e.value.from, e.value.to)) : Decoration.none;
       }
     }
 
@@ -157,15 +109,8 @@ export const taskHoverField = StateField.define<DecorationSet>({
 
 export const taskMouseInteraction = (taskHandler?: TaskHandler) => {
   return ViewPlugin.fromClass(
-    class implements TaskPluginValue {
-      taskHandler: TaskHandler | undefined;
-
+    class {
       constructor(readonly view: EditorView) {
-        this.taskHandler = taskHandler;
-        this.handleMouseMove = this.handleMouseMove.bind(this);
-        this.handleMouseLeave = this.handleMouseLeave.bind(this);
-        this.handleMouseDown = this.handleMouseDown.bind(this);
-
         this.view.dom.addEventListener("mousemove", this.handleMouseMove);
         this.view.dom.addEventListener("mouseleave", this.handleMouseLeave);
         this.view.dom.addEventListener("mousedown", this.handleMouseDown);
@@ -182,25 +127,22 @@ export const taskMouseInteraction = (taskHandler?: TaskHandler) => {
         return task && pos >= task.from && pos < task.to ? task : null;
       }
 
-      handleMouseMove(event: MouseEvent) {
-        // Performance optimization: Only check on real mouse movement
-        // Skip duplicate events at the same coordinates
+      handleMouseMove = (event: MouseEvent) => {
         const pos = this.view.posAtCoords({ x: event.clientX, y: event.clientY });
         if (pos === null) return;
-        const task = this.getTaskAt(pos);
 
         this.view.dispatch({
-          effects: hoverTask.of(task),
+          effects: hoverTask.of(this.getTaskAt(pos)),
         });
-      }
+      };
 
-      handleMouseLeave() {
+      handleMouseLeave = () => {
         this.view.dispatch({
           effects: hoverTask.of(null),
         });
-      }
+      };
 
-      handleMouseDown(event: MouseEvent) {
+      handleMouseDown = (event: MouseEvent) => {
         // only left click
         if (event.button !== 0) return;
 
@@ -223,7 +165,7 @@ export const taskMouseInteraction = (taskHandler?: TaskHandler) => {
         });
 
         // Prefer the registered handler so a flush mode change applies without rebuilding the editor
-        const handler = getRegisteredTaskHandler() ?? this.taskHandler;
+        const handler = globalTaskHandler ?? taskHandler;
         if (!handler) return;
 
         const line = this.view.state.doc.lineAt(task.from);
@@ -241,7 +183,7 @@ export const taskMouseInteraction = (taskHandler?: TaskHandler) => {
           pos: task.from,
           view: this.view,
         });
-      }
+      };
     },
   );
 };

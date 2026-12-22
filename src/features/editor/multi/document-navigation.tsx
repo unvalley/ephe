@@ -2,10 +2,9 @@ import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { activeDocumentIndexAtom, documentsAtom } from "../../../utils/atoms/multi-document";
+import { cx } from "../../../utils/cx";
 import { getDocumentTitle } from "./document-title";
 import { useMultiDocument } from "./multi-context";
-
-const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
 
 // How close to a side edge the pointer has to be for that side's button to appear.
 const EDGE_ZONE_PX = 96;

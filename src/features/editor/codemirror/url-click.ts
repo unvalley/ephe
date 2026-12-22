@@ -18,21 +18,23 @@ const urlDecoration = Decoration.mark({
   },
 });
 
-type Range = { from: number; to: number };
+type Link = { url: string; from: number; to: number };
 
-const getMatchRanges = (text: string, regex: RegExp): Range[] =>
-  Array.from(text.matchAll(regex)).flatMap((m) =>
-    m.index !== undefined
-      ? [
-          {
-            from: m.index,
-            to: m.index + m[0].length,
-          },
-        ]
-      : [],
+const matchLinks = (text: string, regex: RegExp, urlGroup: number): Link[] =>
+  Array.from(text.matchAll(regex), (match) => ({
+    url: match[urlGroup],
+    from: match.index,
+    to: match.index + match[0].length,
+  }));
+
+/** The links in one line of text, by position. A bare URL inside a Markdown link belongs to that link. */
+const findLinks = (text: string): Link[] => {
+  const markdownLinks = matchLinks(text, MARKDOWN_LINK_REGEX, 2);
+  const bareUrls = matchLinks(text, URL_REGEX, 0).filter(
+    (url) => !markdownLinks.some((link) => url.from < link.to && url.to > link.from),
   );
-
-const overlaps = (a: Range, b: Range) => !(a.to <= b.from || a.from >= b.to);
+  return [...markdownLinks, ...bareUrls].sort((a, b) => a.from - b.from);
+};
 
 const createUrlDecorations = (view: EditorView): DecorationSet => {
   const builder = new RangeSetBuilder<Decoration>();
@@ -40,15 +42,7 @@ const createUrlDecorations = (view: EditorView): DecorationSet => {
 
   for (let i = 1; i <= doc.lines; i++) {
     const { from: lineStart, text } = doc.line(i);
-    const mdRanges = getMatchRanges(text, MARKDOWN_LINK_REGEX);
-
-    for (const { from, to } of mdRanges) {
-      builder.add(lineStart + from, lineStart + to, urlDecoration);
-    }
-
-    const urlRanges = getMatchRanges(text, URL_REGEX).filter((range) => !mdRanges.some((md) => overlaps(range, md)));
-
-    for (const { from, to } of urlRanges) {
+    for (const { from, to } of findLinks(text)) {
       builder.add(lineStart + from, lineStart + to, urlDecoration);
     }
   }
@@ -56,33 +50,11 @@ const createUrlDecorations = (view: EditorView): DecorationSet => {
   return builder.finish();
 };
 
-const findUrlAtPos = (view: EditorView, pos: number): { url: string; from: number; to: number } | null => {
+const findUrlAtPos = (view: EditorView, pos: number): Link | null => {
   const { from: lineFrom, text } = view.state.doc.lineAt(pos);
   const offset = pos - lineFrom;
-
-  for (const match of text.matchAll(MARKDOWN_LINK_REGEX)) {
-    const index = match.index;
-    if (index !== undefined && offset >= index && offset < index + match[0].length) {
-      return {
-        url: match[2],
-        from: lineFrom + index,
-        to: lineFrom + index + match[0].length,
-      };
-    }
-  }
-
-  for (const match of text.matchAll(URL_REGEX)) {
-    const index = match.index;
-    if (index !== undefined && offset >= index && offset < index + match[0].length) {
-      return {
-        url: match[0],
-        from: lineFrom + index,
-        to: lineFrom + index + match[0].length,
-      };
-    }
-  }
-
-  return null;
+  const link = findLinks(text).find(({ from, to }) => offset >= from && offset < to);
+  return link ? { url: link.url, from: lineFrom + link.from, to: lineFrom + link.to } : null;
 };
 
 // Create tooltip DOM node once

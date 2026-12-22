@@ -20,6 +20,7 @@ export const useEditorTheme = (
     const COLORS = isDarkMode ? EPHE_COLORS.dark : EPHE_COLORS.light;
     const CODE_SYNTAX_HIGHLIGHT = isDarkMode ? SYNTAX_HIGHLIGHT_STYLES.dark : SYNTAX_HIGHLIGHT_STYLES.light;
     const CURSOR = getCursorColor(cursorColor);
+    const isMynerve = fontFamily.includes("Mynerve");
 
     const epheHighlightStyle = HighlightStyle.define([
       ...CODE_SYNTAX_HIGHLIGHT,
@@ -66,8 +67,8 @@ export const useEditorTheme = (
         maxWidth: isWideMode ? "100%" : `${EDITOR_LAYOUT.maxWidthPx}px`,
         margin: "0 auto",
         caretColor: "transparent",
-        fontFeatureSettings: fontFamily.includes("Mynerve") ? '"calt" off, "salt" off' : "normal",
-        fontVariantLigatures: fontFamily.includes("Mynerve") ? "none" : "normal",
+        fontFeatureSettings: isMynerve ? '"calt" off, "salt" off' : "normal",
+        fontVariantLigatures: isMynerve ? "none" : "normal",
       },
       ".cm-epheCursor": {
         borderLeft: "none",
@@ -109,10 +110,8 @@ export const useEditorTheme = (
       ".cm-scroller": {
         fontFamily: fontFamily,
         ...paperBackgroundStyle(paperMode, isDarkMode, isWideMode),
-        fontFeatureSettings: fontFamily.includes("Mynerve")
-          ? '"calt" off, "salt" off, "liga" off, "dlig" off, "clig" off'
-          : "normal",
-        fontVariantLigatures: fontFamily.includes("Mynerve") ? "none" : "normal",
+        fontFeatureSettings: isMynerve ? '"calt" off, "salt" off, "liga" off, "dlig" off, "clig" off' : "normal",
+        fontVariantLigatures: isMynerve ? "none" : "normal",
       },
       ".cm-gutters": {
         background: "transparent",
@@ -146,30 +145,16 @@ const EPHE_COLORS = {
   light: {
     background: "#FFFFFF",
     foreground: "#111111",
-    comment: "#9E9E9E",
-    keyword: "#111111",
     string: "#616161",
-    number: "#555555",
-    type: "#333333",
-    function: "#555555",
-    variable: "#666666",
     constant: "#555555",
-    operator: "#757575",
     heading: "#000000",
     emphasis: "#000000",
   },
   dark: {
     background: "#121212",
     foreground: "#F5F5F5",
-    comment: "#757575",
-    keyword: "#F5F5F5",
     string: "#AAAAAA",
-    number: "#BDBDBD",
-    type: "#E0E0E0",
-    function: "#C0C0C0",
-    variable: "#D0D0D0",
     constant: "#E0E0E0",
-    operator: "#999999",
     heading: "#FFFFFF",
     emphasis: "#FFFFFF",
   },

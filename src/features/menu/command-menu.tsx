@@ -41,32 +41,18 @@ type CommandMenuProps = {
   onOpenHistoryModal?: (tabIndex: number) => void;
 };
 
+const COMMAND_GROUPS = ["Interface", "Operations", "Navigation"] as const;
+
 type CommandItem = {
   id: string;
+  group: (typeof COMMAND_GROUPS)[number];
   name: string;
-  icon?: React.ReactNode;
+  icon: React.ReactNode;
   shortcut?: string;
   /** The current setting, shown after the name. */
   detail?: string;
   perform: () => void;
 };
-
-const INTERFACE_IDS = new Set(["theme-toggle", "paper-mode", "editor-width", "font-family", "focus-mode"]);
-const OPERATION_IDS = new Set([
-  "export-markdown",
-  "format-document",
-  "insert-github-issues",
-  "open-tasks",
-  "open-snapshots",
-  "save-snapshot",
-]);
-const NAVIGATION_IDS = new Set(["github-repo", "history"]);
-
-const COMMAND_GROUPS = [
-  { heading: "Interface", ids: INTERFACE_IDS },
-  { heading: "Operations", ids: OPERATION_IDS },
-  { heading: "Navigation", ids: NAVIGATION_IDS },
-];
 
 const kbdClassName =
   "rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-medium dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400";
@@ -84,7 +70,6 @@ export const CommandMenu = ({
   const formatterRef = useMarkdownFormatter();
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   const [fontFamily, setFontFamily] = useAtom(fontFamilyAtom);
   const { focusMode, toggleFocusMode } = useFocusMode();
 
@@ -111,23 +96,8 @@ export const CommandMenu = ({
     };
   }, [open, onClose]);
 
-  const cyclePaperModeThenClose = () => {
-    cyclePaperMode();
-    onClose();
-  };
-
-  const toggleEditorWidthThenClose = () => {
-    toggleEditorWidth();
-    onClose();
-  };
-
-  const toggleFocusModeThenClose = () => {
-    toggleFocusMode();
-    onClose();
-  };
-
-  const cycleFont = () => {
-    setFontFamily(nextFontFamily(fontFamily));
+  const thenClose = (action: () => void) => () => {
+    action();
     onClose();
   };
 
@@ -215,124 +185,112 @@ export const CommandMenu = ({
     }
   };
 
-  const goToGitHubRepo = () => {
-    window.open("https://github.com/unvalley/ephe", "_blank");
-    onClose();
-  };
-
-  const cycleThemeThenClose = () => {
-    cycleTheme();
-    onClose();
-  };
-
-  const handleSaveSnapshot = () => {
-    saveSnapshotWithToast(editorContent);
-    onClose();
-  };
-
-  const commandsList = (): CommandItem[] => {
-    const list: CommandItem[] = [
-      {
-        id: "theme-toggle",
-        name: `Switch to ${nextTheme} mode`,
-        icon:
-          nextTheme === COLOR_THEME.LIGHT ? (
-            <SunIcon className="size-4" weight="light" />
-          ) : nextTheme === COLOR_THEME.DARK ? (
-            <MoonIcon className="size-4" weight="light" />
-          ) : (
-            <DesktopIcon className="size-4" weight="light" />
-          ),
-        perform: cycleThemeThenClose,
-      },
-    ];
-
-    list.push({
+  const commandsList = (): CommandItem[] => [
+    {
+      id: "theme-toggle",
+      group: "Interface",
+      name: `Switch to ${nextTheme} mode`,
+      icon:
+        nextTheme === COLOR_THEME.LIGHT ? (
+          <SunIcon className="size-4" weight="light" />
+        ) : nextTheme === COLOR_THEME.DARK ? (
+          <MoonIcon className="size-4" weight="light" />
+        ) : (
+          <DesktopIcon className="size-4" weight="light" />
+        ),
+      perform: thenClose(cycleTheme),
+    },
+    {
       id: "paper-mode",
+      group: "Interface",
       name: "Cycle paper mode",
-      icon: <NotebookIcon className="size-4" weight="light" />, // changed from Newspaper
+      icon: <NotebookIcon className="size-4" weight="light" />,
       detail: currentPaperMode,
-      perform: cyclePaperModeThenClose,
-    });
-
-    list.push({
+      perform: thenClose(cyclePaperMode),
+    },
+    {
       id: "editor-width",
+      group: "Interface",
       name: "Toggle editor width",
-      icon: <ArrowsHorizontalIcon className="size-4" weight="light" />, // changed from Columns
+      icon: <ArrowsHorizontalIcon className="size-4" weight="light" />,
       detail: currentEditorWidth,
-      perform: toggleEditorWidthThenClose,
-    });
-
-    list.push({
+      perform: thenClose(toggleEditorWidth),
+    },
+    {
       id: "font-family",
+      group: "Interface",
       name: "Change font",
-      icon: <TextAaIcon className="size-4" weight="light" />, // changed from FileText
+      icon: <TextAaIcon className="size-4" weight="light" />,
       detail: FONT_FAMILIES[fontFamily].displayValue,
-      perform: cycleFont,
-    });
-
-    list.push({
+      perform: thenClose(() => setFontFamily(nextFontFamily(fontFamily))),
+    },
+    {
       id: "focus-mode",
+      group: "Interface",
       name: "Toggle focus mode",
       icon: <CrosshairSimpleIcon className="size-4" weight="light" />,
       detail: focusMode,
-      perform: toggleFocusModeThenClose,
-    });
-    list.push({
+      perform: thenClose(toggleFocusMode),
+    },
+    {
       id: "export-markdown",
+      group: "Operations",
       name: "Export markdown",
       icon: <FileIcon className="size-4" weight="light" />,
       perform: handleExportMarkdown,
-    });
-
-    if (editorView && formatterRef.current) {
-      list.push({
-        id: "format-document",
-        name: "Format document",
-        icon: <CodeBlockIcon className="size-4" weight="light" />,
-        shortcut: "⌘S",
-        perform: handleFormatDocument,
-      });
-    }
-
-    if (editorView) {
-      list.push({
-        id: "insert-github-issues",
-        name: "Create GitHub issue list (Public Repos)",
-        icon: <GithubLogoIcon className="size-4" weight="light" />,
-        perform: handleInsertGitHubIssues,
-      });
-    }
-
-    list.push({
+    },
+    ...(editorView && formatterRef.current
+      ? [
+          {
+            id: "format-document",
+            group: "Operations" as const,
+            name: "Format document",
+            icon: <CodeBlockIcon className="size-4" weight="light" />,
+            shortcut: "⌘S",
+            perform: handleFormatDocument,
+          },
+        ]
+      : []),
+    ...(editorView
+      ? [
+          {
+            id: "insert-github-issues",
+            group: "Operations" as const,
+            name: "Create GitHub issue list (Public Repos)",
+            icon: <GithubLogoIcon className="size-4" weight="light" />,
+            perform: handleInsertGitHubIssues,
+          },
+        ]
+      : []),
+    {
       id: "open-tasks",
+      group: "Operations",
       name: "Open task modal",
       icon: <CheckCircleIcon className="size-4" weight="light" />,
       perform: () => openHistoryTab(0),
-    });
-
-    list.push({
+    },
+    {
       id: "open-snapshots",
+      group: "Operations",
       name: "Open snapshot modal",
       icon: <FileIcon className="size-4" weight="light" />,
       perform: () => openHistoryTab(1),
-    });
-
-    list.push({
+    },
+    {
       id: "save-snapshot",
+      group: "Operations",
       name: "Save snapshot",
       icon: <FloppyDiskIcon className="size-4" weight="light" />,
-      perform: handleSaveSnapshot,
-    });
-    list.push({
+      perform: thenClose(() => saveSnapshotWithToast(editorContent)),
+    },
+    {
       id: "github-repo",
+      group: "Navigation",
       name: "Go to Ephe GitHub Repo",
       icon: <LinkIcon className="size-4" weight="light" />,
-      perform: goToGitHubRepo,
-    });
-
-    return list;
-  };
+      perform: thenClose(() => window.open("https://github.com/unvalley/ephe", "_blank")),
+    },
+  ];
 
   const commands = open ? commandsList() : [];
 
@@ -375,22 +333,19 @@ export const CommandMenu = ({
               />
             </div>
 
-            <Command.List
-              ref={listRef}
-              className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-neutral-700"
-            >
+            <Command.List className="max-h-[min(60vh,350px)] scrollbar-thin scrollbar-thumb-neutral-200 scrollbar-track-transparent overflow-y-auto p-2 dark:scrollbar-thumb-neutral-700">
               <Command.Empty className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 No results found.
               </Command.Empty>
 
-              {COMMAND_GROUPS.map(({ heading, ids }) => (
+              {COMMAND_GROUPS.map((group) => (
                 <Command.Group
-                  key={heading}
-                  heading={heading}
+                  key={group}
+                  heading={group}
                   className="mb-1 px-1 text-xs font-medium tracking-wider text-neutral-500 dark:text-neutral-400"
                 >
                   {commands
-                    .filter((command) => ids.has(command.id))
+                    .filter((command) => command.group === group)
                     .map((command) => (
                       <Command.Item
                         key={command.id}

@@ -33,8 +33,7 @@ import { useTaskAutoFlush, type TaskAutoFlushMode } from "../../utils/hooks/use-
 import { useFocusMode, type FocusMode } from "../../utils/hooks/use-focus-mode";
 import { useAtom, useAtomValue } from "jotai";
 import { footerButtonClassName, footerPanelClassName } from "../../utils/components/footer";
-
-const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(" ");
+import { cx } from "../../utils/cx";
 
 const panelClassName = `${footerPanelClassName} cosmos-menu-panel absolute bottom-full left-0 z-20 mb-2 w-[248px] max-w-[calc(100vw-1rem)] select-none overflow-hidden p-2 text-[13px] text-neutral-950 focus:outline-none dark:text-neutral-50`;
 

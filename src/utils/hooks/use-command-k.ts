@@ -34,5 +34,5 @@ export const useCommandK = (isModalOpen?: boolean) => {
     }
   }, [isModalOpen, isCommandMenuOpen, closeCommandMenu]);
 
-  return { isCommandMenuOpen, toggleCommandMenu, closeCommandMenu };
+  return { isCommandMenuOpen, closeCommandMenu };
 };

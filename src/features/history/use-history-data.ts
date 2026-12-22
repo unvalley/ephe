@@ -4,40 +4,34 @@ import { type CompletedTask, taskStorage } from "../editor/tasks/task-storage";
 import { LOCAL_STORAGE_KEYS } from "../../utils/constants";
 import { showToast } from "../../utils/components/toast";
 
-// History data type
-type HistoryData = {
-  snapshots: Snapshot[];
-  tasks: CompletedTask[];
-  isLoading: boolean;
-  handleRestoreSnapshot: (snapshot: Snapshot) => void;
-  handleDeleteSnapshot: (id: string) => void;
-  handleDeleteAllSnapshots: () => void;
-  handleDeleteTask: (id: string) => void;
-  handleDeleteAllTasks: () => void;
+/** Runs `action` and reports how it went with a toast. */
+const runWithToast = (action: () => void, successMessage: string, failureMessage: string) => {
+  try {
+    action();
+    showToast(successMessage, "success");
+  } catch (error) {
+    console.error(`${failureMessage}:`, error);
+    showToast(failureMessage, "error");
+  }
 };
 
-export const useHistoryData = (isOpen: boolean): HistoryData => {
+const loadNewestFirst = <T>(getAll: () => T[], getDate: (item: T) => string): T[] => {
+  try {
+    return getAll().sort((a, b) => new Date(getDate(b)).getTime() - new Date(getDate(a)).getTime());
+  } catch (error) {
+    console.error("Error loading history:", error);
+    return [];
+  }
+};
+
+export const useHistoryData = (isOpen: boolean) => {
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [tasks, setTasks] = useState<CompletedTask[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadData = () => {
-    try {
-      setSnapshots(
-        snapshotStorage.getAll().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
-      );
-    } catch (snapshotError) {
-      console.error("Error loading snapshots:", snapshotError);
-      setSnapshots([]);
-    }
-    try {
-      setTasks(
-        taskStorage.getAll().sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()),
-      );
-    } catch (taskError) {
-      console.error("Error loading tasks:", taskError);
-      setTasks([]);
-    }
+    setSnapshots(loadNewestFirst(snapshotStorage.getAll, (snapshot) => snapshot.timestamp));
+    setTasks(loadNewestFirst(taskStorage.getAll, (task) => task.completedAt));
     setIsLoading(false);
   };
 
@@ -66,71 +60,60 @@ export const useHistoryData = (isOpen: boolean): HistoryData => {
     }
   }, [isOpen]);
 
-  // Handle restore snapshot
   const handleRestoreSnapshot = (snapshot: Snapshot) => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEYS.EDITOR_CONTENT, snapshot.content);
-      // Dispatch a custom event instead of reloading
-      window.dispatchEvent(
-        new CustomEvent("ephe:content-restored", {
-          detail: { content: snapshot.content },
-        }),
-      );
-      showToast("Snapshot restored to editor", "success");
-    } catch (error) {
-      console.error("Error restoring snapshot:", error);
-      showToast("Failed to restore snapshot", "error");
-    }
+    runWithToast(
+      () => {
+        localStorage.setItem(LOCAL_STORAGE_KEYS.EDITOR_CONTENT, snapshot.content);
+        // Dispatch a custom event instead of reloading
+        window.dispatchEvent(new CustomEvent("ephe:content-restored", { detail: { content: snapshot.content } }));
+      },
+      "Snapshot restored to editor",
+      "Failed to restore snapshot",
+    );
   };
 
-  // Handle delete snapshot
   const handleDeleteSnapshot = (id: string) => {
-    try {
-      snapshotStorage.deleteById(id);
-      const updatedSnapshots = snapshots.filter((snapshot) => snapshot.id !== id);
-      setSnapshots(updatedSnapshots);
-      showToast("Snapshot deleted", "success");
-    } catch (error) {
-      console.error("Error deleting snapshot:", error);
-      showToast("Failed to delete snapshot", "error");
-    }
+    runWithToast(
+      () => {
+        snapshotStorage.deleteById(id);
+        setSnapshots(snapshots.filter((snapshot) => snapshot.id !== id));
+      },
+      "Snapshot deleted",
+      "Failed to delete snapshot",
+    );
   };
 
-  // Handle delete task
   const handleDeleteTask = (id: string) => {
-    try {
-      taskStorage.deleteById(id);
-      const updatedTasks = tasks.filter((task) => task.id !== id);
-      setTasks(updatedTasks);
-      showToast("Task deleted", "success");
-    } catch (error) {
-      console.error("Error deleting task:", error);
-      showToast("Failed to delete task", "error");
-    }
+    runWithToast(
+      () => {
+        taskStorage.deleteById(id);
+        setTasks(tasks.filter((task) => task.id !== id));
+      },
+      "Task deleted",
+      "Failed to delete task",
+    );
   };
 
-  // Handle delete all snapshots
   const handleDeleteAllSnapshots = () => {
-    try {
-      snapshotStorage.deleteAll();
-      setSnapshots([]);
-      showToast("All snapshots deleted", "success");
-    } catch (error) {
-      console.error("Error deleting all snapshots:", error);
-      showToast("Failed to delete all snapshots", "error");
-    }
+    runWithToast(
+      () => {
+        snapshotStorage.deleteAll();
+        setSnapshots([]);
+      },
+      "All snapshots deleted",
+      "Failed to delete all snapshots",
+    );
   };
 
-  // Handle delete all tasks
   const handleDeleteAllTasks = () => {
-    try {
-      taskStorage.deleteAll();
-      setTasks([]);
-      showToast("All tasks deleted", "success");
-    } catch (error) {
-      console.error("Error deleting all tasks:", error);
-      showToast("Failed to delete all tasks", "error");
-    }
+    runWithToast(
+      () => {
+        taskStorage.deleteAll();
+        setTasks([]);
+      },
+      "All tasks deleted",
+      "Failed to delete all tasks",
+    );
   };
 
   return {
