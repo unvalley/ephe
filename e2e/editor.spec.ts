@@ -156,7 +156,7 @@ test.describe("Editor Page", () => {
     const pictureInPicturePage = await popupPromise;
     await expect(page.getByText("Editing in Picture-in-Picture")).toBeVisible();
 
-    await page.getByRole("link", { name: /^Ephe v/ }).click();
+    await page.locator("footer").getByRole("link", { name: "Ephe", exact: true }).click();
 
     await expect(page).toHaveURL(/\/landing$/);
     await expect.poll(() => pictureInPicturePage.isClosed()).toBe(true);
@@ -190,7 +190,7 @@ test.describe("Editor Page", () => {
     const modifier = await page.evaluate(() => (/mac/i.test(navigator.userAgent) ? "Meta" : "Control"));
     await page.keyboard.press(`${modifier}+k`);
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveClass(/opacity-100/);
+    await expect(dialog).toHaveCSS("opacity", "1");
 
     // close
     await page.keyboard.press(`${modifier}+k`);
@@ -210,7 +210,7 @@ test.describe("Editor Page", () => {
 
     // Dialog should now be visible
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveClass(/opacity-100/);
+    await expect(dialog).toHaveCSS("opacity", "1");
 
     await expect(page.locator('input[placeholder="Type a command or search..."]')).toBeFocused();
     await page.keyboard.press("Escape");
@@ -228,9 +228,6 @@ test.describe("Editor Page", () => {
     await editor.focus();
     await editor.type("Check this link: https://example.com", { delay: 100 });
 
-    // Wait for URL decoration to be applied
-    await page.waitForTimeout(1000);
-
     // Check that URL has underline styling - find any element containing the URL
     const contentArea = page.locator(".cm-content");
     await expect(contentArea).toContainText("https://example.com");
@@ -241,11 +238,7 @@ test.describe("Editor Page", () => {
 
     // Test hover tooltip
     await styledUrl.hover();
-    await page.waitForTimeout(500);
-
-    // Check if tooltip appears
-    const tooltip = page.locator("text=Opt+Click to open link");
-    await expect(tooltip).toBeVisible();
+    await expect(page.getByText(/^(Cmd|Ctrl)\+Click to open link$/)).toBeVisible();
   });
 
   test("Markdown link styling", async ({ page }) => {
@@ -257,9 +250,6 @@ test.describe("Editor Page", () => {
     await editor.focus();
     await editor.type("[Example](https://example.com)", { delay: 100 });
 
-    // Wait for URL decoration to be applied
-    await page.waitForTimeout(1000);
-
     // Check that content contains the markdown link
     const contentArea = page.locator(".cm-content");
     await expect(contentArea).toContainText("[Example](https://example.com)");
@@ -270,10 +260,6 @@ test.describe("Editor Page", () => {
 
     // Test hover tooltip on styled element
     await styledElement.hover();
-    await page.waitForTimeout(500);
-
-    // Check if tooltip appears
-    const tooltip = page.locator("text=Opt+Click to open link");
-    await expect(tooltip).toBeVisible();
+    await expect(page.getByText(/^(Cmd|Ctrl)\+Click to open link$/)).toBeVisible();
   });
 });
