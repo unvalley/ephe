@@ -6,6 +6,9 @@ The references Ephe's interface is built from, and what was taken from each. Whe
 
 - **Cosmos** — <https://www.cosmos.so>. Specs below were read from its served CSS (December 2026), not from screenshots. Quiet, warm-grey chrome around the content; floating surfaces are made with a hairline and inset light rather than blur.
 - **Are.na** — <https://www.are.na>. Looked at for an archival, square-cornered direction (index tabs under the page). Not adopted.
+- **Bauhaus Clock** by @_atilla1 — <https://bauhausclock.com>. A clock that is a picture first and a reading second. Taken: the panel shows what time it is before a number is read. Its choice of movement (quartz tick, mechanical sweep or smooth) is why the caret sweeps in once and then blinks. Seen as posts on X, not read from its CSS.
+- **ASCII paintings on X** — [Skirook](https://x.com/Skirook/status/2132855753224380909) and [Kubai087's lighthouse](https://x.com/Kubai087/status/2130860282201411669). Taken: the painting's own colour stays behind the glyphs, so it reads as a painting and not as a terminal.
+- **Art4** — <https://art4.app>. The paintings come from its catalogue, public domain works only.
 
 ## Taken from Cosmos
 
@@ -47,6 +50,29 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 - **One grey family per mode.** Tailwind's neutral, plus the warm greys where this file names them; no zinc or gray.
 - **Selection follows the pointer.** In lists that keep a keyboard selection (the command menu), the pointer moves the selection rather than adding a second hover fill.
 - **Entrances.** Panels rise 6px from 98% scale in about 200ms on `ease-out-expo`, `cubic-bezier(0.16, 1, 0.3, 1)`, as the System menu does.
+
+## Time left
+
+The date in the footer opens a panel with a painting of the hour, the day as a ruler hanging from it, and the time left.
+
+- **Four paintings a day.** The painting changes with the hour, and says roughly how late it is before the number does.
+
+  | From | Painting | What moves | Crop (left, top, width) |
+  | --- | --- | --- | --- |
+  | 5:00 | Monet, *Impression, Sunrise* | the sun's path on the water, the water, the two boats, and the mist; the sun holds still | 0.17, 0.255, 0.8 |
+  | 10:00 | Monet, *The Poppy Field near Argenteuil* | the clouds, and gusts over the field | 0, 0.1, 1 |
+  | 16:00 | Monet, *San Giorgio Maggiore at Dusk* | the water | 0, 0.03, 1 |
+  | 19:00 to 5:00 | Van Gogh, *The Starry Night* | the great swirl, and the stars flare one by one | 0, 0.03, 1 |
+
+  Crops are fractions of the original, cut to 249:137, squeezed to 213×72 (three samples to a cell each way) and graded for local contrast and saturation: at 71×24 cells a painting's soft edges are lost otherwise. The poppy field is also graded cooler, as it read as early morning.
+- **Shadows are shapes, not smears.** Behind the glyphs the painting shows at three samples to a cell, so a boat, its rower and its reflection keep their outlines; at one colour to a cell they were a blot. A glyph that straddles an outline takes the boat's colour on one side and the water's on the other. Dark ground is lifted less than pale ground, and shadows keep the painting's own green or blue, never black. Light on the water and in the mist is blended from cell to cell, and the sun's path is lit on its strokes only: lit cell by cell it left grey boxes and stripes. *Impression, Sunrise* has a grade of its own for this: thin dark strokes count for more as it is shrunk, and its contrast comes from a tone curve, as local contrast put a pale halo around the boats.
+- **Light by day, dark after sunset.** By day the glyphs are ink on a pale ground, denser where the painting is darker. From dusk they glow on a dark ground, denser where it is brighter. On one dark ground for all four, the morning and the day both read as night. The ground follows the hour, not the app's theme.
+- **Glyphs stay in their cells.** The picture moves under the grid, by what it is made of; nothing scrolls or bounces. What stands on something moving gets its own movement, in place of a share of its ground's: in *Impression, Sunrise* the strokes of the sun's path slide, break and join one by one, the boats ride the water whole while the front one's reflection breaks up in it, and only the mist changes the harbour. When one ripple ran through the lower half, the boats bent with the waves. About 20 frames a second, and only while the panel is open.
+- **The ruler grows out of the painting.** Its ticks start at the painting's edge and carry on the colours along its foot, darkened on a light panel and lightened on a dark one so they hold against it. The hours gone are at 35%, the hours left in full. The edge is then the day itself and not only where a picture stops, and the panel needs no second ruler: 217px high, from 255px. The dots that marked when tasks were closed are gone: nothing said what they were, and Closed today lists them with their times. Also tried: an edge that crumbles cell by cell, drips, a reflection, waves, and one that crumbles only over the hours gone.
+- **One arrival.** The colours are there as the panel opens, and over 900ms the ticks grow down from the edge and the glyphs come up in place, the strongest first: the stars before the sky, the sun before the mist. Meanwhile the caret crosses the ruler from 00 to now on `ease-out-quint`; the later it is, the further it goes. With reduced motion all of it is simply there, and still. A wipe from the left was tried first and dropped in review.
+- **The title comes when it is asked for.** Painter and title show over the painting's foot, 10px at the right, only while the painting is pointed at or tapped. This is the one place where words sit on media, and the terms are that the glyphs behind them are blurred back into colour first and that they leave with the pointer.
+
+Set aside: *Wheatfield under Thunderclouds* for the day (read as a night sky) and *Starry Night over the Rhône* for the night (too bright once drawn as glyphs).
 
 ## History dialog
 

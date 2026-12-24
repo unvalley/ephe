@@ -1,6 +1,3 @@
-import { formatDateKey } from "../../utils/storage";
-import type { CompletedTask } from "../editor/tasks/task-storage";
-
 export const DAY_MINUTES = 24 * 60;
 /** The ruler marks every half hour: 49 ticks from 00:00 to 24:00. */
 export const TICK_MINUTES = 30;
@@ -21,13 +18,3 @@ export const dayTicks = (now: number): DayTick[] =>
     const minute = i * TICK_MINUTES;
     return { minute, isHour: minute % 60 === 0, isPast: minute <= now };
   });
-
-/** The minutes of the day in which tasks were closed today, each once: tasks closed in the same minute share a dot. */
-export const closedMinutesToday = (tasks: CompletedTask[], now: Date): number[] => {
-  const today = formatDateKey(now);
-  const minutes = tasks.flatMap((task) => {
-    const completedAt = new Date(task.completedAt);
-    return formatDateKey(completedAt) === today ? [minutesIntoDay(completedAt)] : [];
-  });
-  return [...new Set(minutes)];
-};
