@@ -6,7 +6,6 @@ The references Ephe's interface is built from, and what was taken from each. Whe
 
 - **Cosmos** — <https://www.cosmos.so>. Specs below were read from its served CSS (December 2026), not from screenshots. Quiet, warm-grey chrome around the content; floating surfaces are made with a hairline and inset light rather than blur.
 - **Are.na** — <https://www.are.na>. Looked at for an archival, square-cornered direction (index tabs under the page). Not adopted.
-- **Bauhaus Clock** — <https://bauhausclock.com>. A clock that is a picture first and a reading second. Taken: the panel shows what time it is before a number is read. Its choice of movement (quartz tick, mechanical sweep or smooth) is why the caret sweeps in once and then blinks.
 - **Art4** — <https://art4.app>. The paintings come from its catalogue, public domain works only.
 
 ## Taken from Cosmos
