@@ -48,6 +48,14 @@ The greys lean warm by about one unit of a/b in Lab: enough to feel like paper n
 - **Selection follows the pointer.** In lists that keep a keyboard selection (the command menu), the pointer moves the selection rather than adding a second hover fill.
 - **Entrances.** Panels rise 6px from 98% scale in about 200ms on `ease-out-expo`, `cubic-bezier(0.16, 1, 0.3, 1)`, as the System menu does.
 
+## History dialog
+
+- **Closed tasks are grouped by day**, each day under a heading that sticks, with the time at the start of the row and the section at its end. The day is what one looks for, so it is not repeated on each row.
+- **Deleting stays quiet.** A row's × appears when the row is pointed at or focused, and always on touch. Delete All sits in the footer, away from the rows, muted until pointed at.
+- **Undo for one, a question for all.** One task goes at once and the footer offers Undo. It is not in a toast, because a click outside the dialog closes the dialog. Clearing everything still asks first.
+- **Close is an × beside the tabs**, not a button at the bottom.
+- **On a narrow screen** the section goes under its task, and the list of snapshots goes above the preview.
+
 ## Multi-document dock and side navigation
 
 - **Cards are sheets.** 96×120, 3px radius, and `shadow-raised`; the card under the pointer takes `shadow-floating`. A small radius and a hairline read as paper, not as app tiles.
