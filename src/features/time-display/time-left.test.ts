@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dayTicks, timeLeftToday } from "./time-left";
+import { clockTime, dayTicks, timeLeftToday } from "./time-left";
 
 const at = (hours: number, minutes: number) => new Date(2026, 11, 21, hours, minutes);
 
@@ -14,6 +14,14 @@ describe("timeLeftToday", () => {
 
   test("starts the day with all of it left", () => {
     expect(timeLeftToday(at(0, 0))).toEqual({ hours: 24, minutes: 0 });
+  });
+});
+
+describe("clockTime", () => {
+  test("counts the day in 24 hours, always two digits each", () => {
+    expect(clockTime(at(0, 5))).toBe("00:05");
+    expect(clockTime(at(7, 20))).toBe("07:20");
+    expect(clockTime(at(21, 24))).toBe("21:24");
   });
 });
 

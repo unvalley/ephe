@@ -10,6 +10,10 @@ export const timeLeftToday = (date: Date): { hours: number; minutes: number } =>
   return { hours: Math.floor(left / 60), minutes: left % 60 };
 };
 
+/** The time on a 24-hour clock, as the ruler counts the day: "07:20". */
+export const clockTime = (date: Date): string =>
+  [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+
 export type DayTick = { minute: number; isHour: boolean; isPast: boolean };
 
 /** A tick is past once its moment has gone; the half hour under way still counts as left. */

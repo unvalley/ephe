@@ -7,7 +7,7 @@ import { cursorColorAtom, getCursorColor } from "../../utils/hooks/use-cursor-co
 import { currentFontValueAtom } from "../../utils/hooks/use-font";
 import { type DayPainting, paintingAt } from "./day-paintings";
 import { PaintingCanvas } from "./painting-canvas";
-import { DAY_MINUTES, dayTicks, minutesIntoDay, TICK_MINUTES, timeLeftToday } from "./time-left";
+import { clockTime, DAY_MINUTES, dayTicks, minutesIntoDay, TICK_MINUTES, timeLeftToday } from "./time-left";
 
 // The ruler: a 1px tick every half hour, 4px apart, so the day is 193px wide. It sits 28px in from the
 // panel's edges, so the 00 and 24 labels centred on the end ticks line up with the text below
@@ -167,11 +167,18 @@ export const HoursDisplay = () => {
         </div>
         <div className="mt-3 mb-3.5 px-[22px]">
           {/* Written in the page's own font and size, as if typed: the numbers in ink, the words muted */}
-          <p className="text-base leading-6 whitespace-nowrap text-ink dark:text-neutral-50" style={{ fontFamily }}>
-            {left.hours}
-            <span className="text-ink-subtle dark:text-night-subtle">h</span> {left.minutes}
-            <span className="text-ink-subtle dark:text-night-subtle">m left</span>
-          </p>
+          <div
+            className="flex justify-between text-base leading-6 whitespace-nowrap text-ink dark:text-neutral-50"
+            style={{ fontFamily }}
+          >
+            <p>
+              {left.hours}
+              <span className="text-ink-subtle dark:text-night-subtle">h</span> {left.minutes}
+              <span className="text-ink-subtle dark:text-night-subtle">m left</span>
+            </p>
+            {/* The time itself, muted, as what is left comes first. It ends where the ruler's 24 does */}
+            <time className="text-ink-subtle dark:text-night-subtle">{clockTime(now)}</time>
+          </div>
         </div>
       </div>
     </div>
