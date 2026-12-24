@@ -3,6 +3,7 @@ import type { Ground, Move } from "./ascii-painting";
 import dusk from "./paintings/dusk.webp?no-inline";
 import poppyField from "./paintings/poppy-field.webp?no-inline";
 import starryNight from "./paintings/starry-night.webp?no-inline";
+import starryNightStrokes from "./paintings/starry-night-strokes.webp?no-inline";
 import sunrise from "./paintings/sunrise.webp?no-inline";
 
 /**
@@ -13,6 +14,8 @@ export type DayPainting = {
   /** The hour it takes over from the one before. */
   from: number;
   src: string;
+  /** The map of its brush strokes (see `currents.ts`), if its sky runs along them. */
+  strokes?: string;
   title: string;
   artist: string;
   /** Light by day and dark once the sun is down, so the panel itself says how late it is. */
@@ -61,12 +64,24 @@ export const DAY_PAINTINGS = [
   {
     from: 19,
     src: starryNight,
+    strokes: starryNightStrokes,
     title: "The Starry Night",
     artist: "Van Gogh",
     ground: "dark",
     moves: [
-      { kind: "swirl", x: 0.47, y: 0.46, radius: 0.16 },
-      { kind: "stars", top: 0, bottom: 0.45 },
+      // The eleven stars, then the moon, whose light is steadier
+      { kind: "star", x: 0.108, y: 0.025, radius: 0.045, glow: 0.3 },
+      { kind: "star", x: 0.23, y: 0.008, radius: 0.024, glow: 0.3 },
+      { kind: "star", x: 0.237, y: 0.21, radius: 0.037, glow: 0.3 },
+      { kind: "star", x: 0.344, y: 0.018, radius: 0.036, glow: 0.3 },
+      { kind: "star", x: 0.411, y: 0.055, radius: 0.024, glow: 0.3 },
+      { kind: "star", x: 0.61, y: 0.082, radius: 0.05, glow: 0.3 },
+      { kind: "star", x: 0.706, y: 0.293, radius: 0.044, glow: 0.3 },
+      { kind: "star", x: 0.325, y: 0.428, radius: 0.027, glow: 0.3 },
+      { kind: "star", x: 0.046, y: 0.607, radius: 0.023, glow: 0.3 },
+      { kind: "star", x: 0.132, y: 0.646, radius: 0.03, glow: 0.3 },
+      { kind: "star", x: 0.354, y: 0.722, radius: 0.068, glow: 0.3 },
+      { kind: "star", x: 0.892, y: 0.21, radius: 0.1, glow: 0.12 },
     ],
   },
 ] as const satisfies readonly DayPainting[];

@@ -1,12 +1,21 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { createCells, type Ground, paintCells, type Picture, RAMP, SAMPLES, toneRange } from "./ascii-painting";
+import {
+  CELL_ASPECT,
+  createCells,
+  type Ground,
+  type Picture,
+  paintCells,
+  RAMP,
+  SAMPLES,
+  type Scene,
+  toneRange,
+} from "./ascii-painting";
+import { traceCurrents } from "./currents";
 import type { DayPainting } from "./day-paintings";
 
 const COLUMNS = 71;
 const ROWS = 24;
-/** Height over width of a cell, about that of a line of code. */
-const CELL_ASPECT = 1.625;
 /** How far across its em a glyph of the font reaches, so one fills the width of its cell. */
 const GLYPH_WIDTH_EM = 0.6;
 const FONT_FAMILY = 'Menlo, ui-monospace, "SF Mono", "DejaVu Sans Mono", Consolas, monospace';
@@ -23,18 +32,24 @@ const SHADES: Record<Ground, { ground: (channel: number) => number; glyph: (chan
   dark: { ground: (channel) => channel * 0.45, glyph: (channel) => Math.min(255, channel * 1.35 + 18) },
 };
 
-type LoadedPicture = { picture: Picture; tones: ReturnType<typeof toneRange> };
-
-const loadPicture = async ({ src, ground }: DayPainting): Promise<LoadedPicture> => {
+/** The pixels of the image at `src`, drawn at this size. */
+const loadPicture = async (src: string, width: number, height: number): Promise<Picture> => {
   const image = new Image();
   image.src = src;
   await image.decode();
-  const canvas = new OffscreenCanvas(COLUMNS * SAMPLES, ROWS * SAMPLES);
-  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const context = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("No 2D canvas to read the painting with");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const picture = context.getImageData(0, 0, canvas.width, canvas.height);
-  return { picture, tones: toneRange(picture, ground) };
+  context.drawImage(image, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height);
+};
+
+const loadScene = async ({ src, strokes, ground, moves }: DayPainting): Promise<Scene> => {
+  const [picture, map] = await Promise.all([
+    loadPicture(src, COLUMNS * SAMPLES, ROWS * SAMPLES),
+    strokes ? loadPicture(strokes, COLUMNS, ROWS) : undefined,
+  ]);
+  const currents = map && traceCurrents(map, CELL_ASPECT);
+  return { picture, tones: toneRange(picture, ground), ground, moves, currents };
 };
 
 /** An image with one pixel for each colour of the painting. */
@@ -46,7 +61,7 @@ const createLayer = () => {
 };
 
 /** Returns a function that draws one frame of the painting on `canvas`, sized to its box. */
-const createPainter = (canvas: HTMLCanvasElement, { picture, tones }: LoadedPicture, painting: DayPainting) => {
+const createPainter = (canvas: HTMLCanvasElement, scene: Scene) => {
   const context = canvas.getContext("2d");
   const ground = createLayer();
   const ink = createLayer();
@@ -60,10 +75,10 @@ const createPainter = (canvas: HTMLCanvasElement, { picture, tones }: LoadedPict
   // A row of glyphs is drawn as one string, so it is fitted to the width of its cells whatever the font
   const fit = canvas.width / context.measureText("@".repeat(COLUMNS)).width;
   // Only the shapes count, but browsers draw light text thinner than dark
-  context.fillStyle = painting.ground === "light" ? "#000" : "#fff";
+  context.fillStyle = scene.ground === "light" ? "#000" : "#fff";
 
   const cells = createCells(COLUMNS, ROWS);
-  const shade = SHADES[painting.ground];
+  const shade = SHADES[scene.ground];
   // Worked out once for each value a channel can have: a frame looks up some 90,000 of them
   const groundOf = Uint8ClampedArray.from({ length: 256 }, (_, channel) => shade.ground(channel));
   const inkOf = Uint8ClampedArray.from({ length: 256 }, (_, channel) => shade.glyph(channel));
@@ -77,7 +92,7 @@ const createPainter = (canvas: HTMLCanvasElement, { picture, tones }: LoadedPict
   };
 
   return (seconds: number, progress: number) => {
-    paintCells(cells, picture, tones, painting.ground, painting.moves, seconds, progress);
+    paintCells(cells, scene, seconds, progress);
     const { glyphs, colors } = cells;
     fill(ink.pixels, colors, inkOf);
     fill(ground.pixels, colors, groundOf);
@@ -108,14 +123,14 @@ const createPainter = (canvas: HTMLCanvasElement, { picture, tones }: LoadedPict
  */
 export const PaintingCanvas = ({ painting, isOpen }: { painting: DayPainting; isOpen: boolean }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [picture, setPicture] = useState<LoadedPicture | null>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     let isCurrent = true;
-    loadPicture(painting)
+    loadScene(painting)
       .then((loaded) => {
-        if (isCurrent) setPicture(loaded);
+        if (isCurrent) setScene(loaded);
       })
       .catch((error) => console.error("Failed to load the painting:", error));
     return () => {
@@ -124,8 +139,8 @@ export const PaintingCanvas = ({ painting, isOpen }: { painting: DayPainting; is
   }, [painting]);
 
   useEffect(() => {
-    if (!isOpen || !picture || !canvasRef.current) return;
-    const draw = createPainter(canvasRef.current, picture, painting);
+    if (!isOpen || !scene || !canvasRef.current) return;
+    const draw = createPainter(canvasRef.current, scene);
     if (!draw) return;
     if (prefersReducedMotion) {
       draw(0, 1);
@@ -148,7 +163,7 @@ export const PaintingCanvas = ({ painting, isOpen }: { painting: DayPainting; is
       cancelAnimationFrame(frame);
       clearTimeout(rest);
     };
-  }, [isOpen, picture, painting, prefersReducedMotion]);
+  }, [isOpen, scene, prefersReducedMotion]);
 
   return (
     <div aria-hidden="true">

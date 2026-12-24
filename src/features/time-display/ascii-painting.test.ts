@@ -3,8 +3,8 @@ import {
   createCells,
   type Ground,
   type Move,
-  paintCells,
   type Picture,
+  paintCells,
   RAMP,
   SAMPLES,
   toneRange,
@@ -40,7 +40,7 @@ const paint = (
   { ground = "dark", moves = [], seconds = 0, progress = 1 }: PaintOptions = {},
 ): Painted => {
   const cells = createCells(COLUMNS, ROWS);
-  paintCells(cells, source, toneRange(source, ground), ground, moves, seconds, progress);
+  paintCells(cells, { picture: source, tones: toneRange(source, ground), ground, moves }, seconds, progress);
   return cells;
 };
 type PaintOptions = { ground?: Ground; moves?: readonly Move[]; seconds?: number; progress?: number };
@@ -91,7 +91,6 @@ describe("paintCells", () => {
     { kind: "clouds", top: 0.5, bottom: 1 },
     { kind: "mist", top: 0.5, bottom: 1 },
     { kind: "glitter", x: 0.5, width: 0.3, top: 0.5, bottom: 1 },
-    { kind: "stars", top: 0.5, bottom: 1 },
   ])("moves only the part made of $kind", (step) => {
     const before = paint(waves, { moves: [step], seconds: 1 });
     const after = paint(waves, { moves: [step], seconds: 2 });
@@ -123,14 +122,24 @@ describe("paintCells", () => {
     expect(middle(paint(waves, { moves: [water, { ...boat, bob: 0.03 }], seconds: 2 }))).not.toEqual(middle(still));
   });
 
-  test("turns the sky around a swirl and leaves the far side still", () => {
-    const moves: Move[] = [{ kind: "swirl", x: 0.2, y: 0.5, radius: 0.15 }];
-    const before = paint(waves, { moves, seconds: 1 });
-    const after = paint(waves, { moves, seconds: 3 });
+  test("shines a star as one, the core before the rim, and leaves the sky around it", () => {
+    const flat = picture(() => [120, 120, 120]);
+    const moves: Move[] = [{ kind: "star", x: 0.5, y: 0.5, radius: 0.2, glow: 0.3 }];
+    const lightAt = (seconds: number, column: number) => {
+      const cells = createCells(COLUMNS, ROWS);
+      paintCells(cells, { picture: flat, tones: [0, 1], ground: "dark", moves }, seconds);
+      return cellOf(cells, column, ROWS / 2)[0];
+    };
+    const [left, core, right] = [COLUMNS / 2 - 4, COLUMNS / 2, COLUMNS / 2 + 3];
+    const moments = Array.from({ length: 80 }, (_, i) => i * 0.1);
+    const lights = moments.map((seconds) => lightAt(seconds, core));
+    const peak = moments[lights.indexOf(Math.max(...lights))];
 
-    expect(rowsOf(after, 5, 6)).not.toEqual(rowsOf(before, 5, 6));
-    const farSide = (cells: Painted) => cellOf(cells, COLUMNS - 1, 0);
-    expect(farSide(after)).toEqual(farSide(before));
+    expect(Math.max(...lights)).toBeGreaterThan(Math.min(...lights) + 30);
+    // As the core is brightest the rim is still on its way up, on both sides alike
+    expect(lightAt(peak + 0.4, right)).toBeGreaterThan(lightAt(peak, right));
+    expect(Math.abs(lightAt(peak, right) - lightAt(peak, left))).toBeLessThanOrEqual(2);
+    expect(new Set(moments.map((seconds) => lightAt(seconds, 1)))).toEqual(new Set([120]));
   });
 });
 
@@ -143,7 +152,7 @@ describe("colours", () => {
     const mast = Math.floor((COLUMNS * SAMPLES) / 2);
     const boat = picture((x) => (Math.round(x * (COLUMNS * SAMPLES - 1)) === mast ? [20, 20, 20] : [200, 200, 200]));
     const cells = createCells(COLUMNS, ROWS);
-    paintCells(cells, boat, [0, 1], "light", [], 0);
+    paintCells(cells, { picture: boat, tones: [0, 1], ground: "light", moves: [] }, 0);
     const line = lineOf(cells, 4);
 
     expect(line.slice(mast - 1, mast + 2)).toEqual([200, 20, 200]);
@@ -152,7 +161,8 @@ describe("colours", () => {
   test("lets light pass from cell to cell without steps", () => {
     const flat = picture(() => [120, 120, 120]);
     const cells = createCells(COLUMNS, ROWS);
-    paintCells(cells, flat, [0, 1], "light", [{ kind: "water", top: 0, bottom: 1 }], 2);
+    const moves: Move[] = [{ kind: "water", top: 0, bottom: 1 }];
+    paintCells(cells, { picture: flat, tones: [0, 1], ground: "light", moves }, 2);
     const row = ROWS - 2;
     const lit = Array.from({ length: COLUMNS }, (_, column) => cellOf(cells, column, row)[0]);
     const steps = (values: number[]) => values.slice(1).map((value, i) => Math.abs(value - values[i]));

@@ -4,11 +4,15 @@
  * The glyphs never travel: each cell changes its glyph and colour in place, and the picture under
  * the grid moves. Kept free of the DOM so it can be tested; `painting-canvas.tsx` puts it on a canvas.
  */
+import { type Currents, createRide } from "./currents";
+import { hash, noise, type Reading, settle } from "./reading";
 
 /** Sparsest to densest. */
 export const RAMP = " .:+*ox%#@";
 /** The picture is read at three samples per cell each way: enough for the outline of a boat, and to move it by less than a cell. */
 export const SAMPLES = 3;
+/** Height over width of a cell, about that of a line of code. */
+export const CELL_ASPECT = 1.625;
 
 /**
  * What the glyphs are drawn on. By daylight it is light, and a denser glyph is a darker part of the
@@ -26,17 +30,17 @@ export type Picture = { width: number; height: number; data: ArrayLike<number> }
  * - `clouds` drift slowly sideways
  * - `mist` thickens and thins over what stands in it
  * - `field` bends where a gust passes over it
- * - `stars` stay put and flare one by one
- * - `swirl` turns the sky around a centre
+ * - `star` stays put and shines as one, on a beat of its own: its light starts at the core and reaches the
+ *   rim a moment later. `radius` is to the rim, in widths of the picture, and `glow` how much the light changes
  * - `float` rides the water in one piece, `bob` up and down; with no `bob` it holds still
  *
- * Moves are applied in order. `glitter` and `float` take their place over from the moves before them, so
- * put a boat after the water it is on.
+ * Moves are applied in order. `glitter`, `star` and `float` take their place over from the moves before them,
+ * so put a boat after the water it is on.
  */
 export type Move =
-  | { kind: "water" | "clouds" | "mist" | "field" | "stars"; top: number; bottom: number; left?: number }
+  | { kind: "water" | "clouds" | "mist" | "field"; top: number; bottom: number; left?: number }
   | { kind: "glitter"; x: number; width: number; top: number; bottom: number }
-  | { kind: "swirl"; x: number; y: number; radius: number }
+  | { kind: "star"; x: number; y: number; radius: number; glow: number }
   | { kind: "float"; x: number; y: number; width: number; height: number; bob: number };
 
 /**
@@ -66,40 +70,15 @@ const strength = (r: number, g: number, b: number, ground: Ground) => {
   return (ground === "light" ? 1 - lightness : lightness) + 0.45 * vividness;
 };
 
-/** The same number between 0 and 1 for the same cell, with no pattern a reader could see. */
-const hash = (x: number, y: number) => {
-  const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-};
+/** How far past its rim a star takes its place over, in radii. */
+const STAR_REACH = 1.3;
 
-/** Smooth noise around 0, from -0.5 to 0.5. */
-const noise = (x: number, y: number) => {
-  const column = Math.floor(x);
-  const row = Math.floor(y);
-  const u = (x - column) ** 2 * (3 - 2 * (x - column));
-  const v = (y - row) ** 2 * (3 - 2 * (y - row));
-  const top = hash(column, row) * (1 - u) + hash(column + 1, row) * u;
-  const bottom = hash(column, row + 1) * (1 - u) + hash(column + 1, row + 1) * u;
-  return top * (1 - v) + bottom * v - 0.5;
-};
+/** Whether a move can touch the row at `y`. A sky has a dozen stars, and most rows only one or two of them. */
+const touches = (step: Move, y: number, tall: number) =>
+  step.kind !== "star" || Math.abs(y - step.y) * tall < STAR_REACH * step.radius;
 
-/**
- * Where to read the picture for a cell, how much stronger it is than painted, and how much more so if
- * it is one of the strong cells. What travels (a cloud, a turning sky) is read at two offsets that
- * fade into each other, so it keeps going without carrying the picture away.
- */
-type Reading = { ax: number; ay: number; bx: number; by: number; mix: number; gain: number; flare: number };
-
-/** Moves what is read towards (x, y) as painted, by `hold` from 0 to 1. */
-const settle = (out: Reading, x: number, y: number, gain: number, hold: number) => {
-  out.ax += (x - out.ax) * hold;
-  out.ay += (y - out.ay) * hold;
-  out.bx += (x - out.bx) * hold;
-  out.by += (y - out.by) * hold;
-  out.gain += (gain - out.gain) * hold;
-};
-
-const move = (out: Reading, step: Move, x: number, y: number, seconds: number) => {
+/** `tall` is the height of the picture over its width. */
+const move = (out: Reading, step: Move, x: number, y: number, seconds: number, tall: number) => {
   if (step.kind === "float") {
     const dx = (2 * (x - step.x)) / step.width;
     const dy = (2 * (y - step.y)) / step.height;
@@ -111,20 +90,16 @@ const move = (out: Reading, step: Move, x: number, y: number, seconds: number) =
     settle(out, x, y + lift, 1, hold);
     return;
   }
-  if (step.kind === "swirl") {
-    const dx = x - step.x;
-    const dy = y - step.y;
-    const near = Math.exp(-(dx * dx + dy * dy) / (step.radius * step.radius));
-    if (near < 0.02) return;
-    const cycle = seconds / 9;
-    const turn = (phase: number) => (phase - 0.5) * 1.5 * near;
-    const a = turn(cycle % 1);
-    const b = turn((cycle + 0.5) % 1);
-    out.ax += dx * Math.cos(a) - dy * Math.sin(a) - dx;
-    out.ay += dx * Math.sin(a) + dy * Math.cos(a) - dy;
-    out.bx += dx * Math.cos(b) - dy * Math.sin(b) - dx;
-    out.by += dx * Math.sin(b) + dy * Math.cos(b) - dy;
-    out.mix = Math.abs(2 * (cycle % 1) - 1);
+  if (step.kind === "star") {
+    const across = (x - step.x) / step.radius;
+    const down = ((y - step.y) * tall) / step.radius;
+    if (Math.abs(across) > STAR_REACH) return;
+    const far = Math.hypot(across, down);
+    const hold = clamp01((STAR_REACH - far) / 0.35);
+    if (hold === 0) return;
+    const pace = 0.8 + 0.7 * hash(step.x, step.y);
+    const beat = seconds * pace + 6.28 * hash(step.y, step.x) - 1.8 * far;
+    settle(out, x, y, 1 + step.glow * (Math.sin(beat) + 0.3 * Math.sin(2.3 * beat)), hold);
     return;
   }
   if (y < step.top || y > step.bottom) return;
@@ -172,12 +147,6 @@ const move = (out: Reading, step: Move, x: number, y: number, seconds: number) =
       out.ax += gust * 0.012;
       out.bx += gust * 0.012;
       out.gain *= 1 + gust * 0.35;
-      return;
-    }
-    case "stars": {
-      const pace = 1.5 + 2.5 * hash(Math.round(x * 997), Math.round(y * 991));
-      const phase = 6.28 * hash(Math.round(y * 613), Math.round(x * 619));
-      out.flare = 0.9 * Math.max(0, Math.sin(seconds * pace + phase)) ** 8;
       return;
     }
   }
@@ -270,13 +239,19 @@ const lightColors = ({ columns, rows, colors }: Cells, lights: Float32Array) => 
 const developed = (tone: number, grain: number, progress: number): number =>
   clamp01((progress - 0.5 * (1 - tone) - 0.15 * grain) / 0.35);
 
+/** All a painting is drawn from: its picture and `toneRange`, and what moves in it. The currents go under the moves. */
+export type Scene = {
+  picture: Picture;
+  tones: readonly [number, number];
+  ground: Ground;
+  moves: readonly Move[];
+  currents?: Currents;
+};
+
 /** Fills `cells` with the painting as it looks at `seconds`. The colours are all there from the start; `progress` is the glyphs'. */
 export const paintCells = (
   cells: Cells,
-  picture: Picture,
-  [weakest, strongest]: readonly [number, number],
-  ground: Ground,
-  moves: readonly Move[],
+  { picture, tones: [weakest, strongest], ground, moves, currents }: Scene,
   seconds: number,
   progress = 1,
 ): void => {
@@ -284,9 +259,12 @@ export const paintCells = (
   // One of each for the whole frame: this runs for every cell, 20 times a second
   const samples = new Float32Array(SAMPLES * SAMPLES * 3);
   const lights = new Float32Array(columns * rows);
+  const tall = (rows * CELL_ASPECT) / columns;
+  const ride = currents && createRide(currents, seconds);
   const reading: Reading = { ax: 0, ay: 0, bx: 0, by: 0, mix: 0, gain: 1, flare: 0 };
   for (let row = 0; row < rows; row++) {
     const y = (row + 0.5) / rows;
+    const here = moves.filter((step) => touches(step, y, tall));
     for (let column = 0; column < columns; column++) {
       const x = (column + 0.5) / columns;
       const cell = row * columns + column;
@@ -294,7 +272,8 @@ export const paintCells = (
       reading.ay = reading.by = y;
       reading.mix = reading.flare = 0;
       reading.gain = 1;
-      for (const step of moves) move(reading, step, x, y, seconds);
+      ride?.(cell, x, y, reading);
+      for (const step of here) move(reading, step, x, y, seconds, tall);
       samples.fill(0);
       readCell(picture, reading.ax, reading.ay, samples, 1 - reading.mix);
       if (reading.mix > 0) readCell(picture, reading.bx, reading.by, samples, reading.mix);
