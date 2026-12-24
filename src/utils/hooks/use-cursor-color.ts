@@ -25,7 +25,7 @@ export const CURSOR_COLOR_OPTIONS = ["ink", "cyan"] satisfies CursorColor[];
 
 type StoredCursorColor = CursorColor | "gray" | "amber";
 
-export const cursorColorAtom = atomWithStorage<StoredCursorColor>(LOCAL_STORAGE_KEYS.CURSOR_COLOR, "ink");
+export const cursorColorAtom = atomWithStorage<StoredCursorColor>(LOCAL_STORAGE_KEYS.CURSOR_COLOR, "cyan");
 
 export const resolveCursorColor = (cursorColor: StoredCursorColor): CursorColor => {
   if (cursorColor === "cyan") return "cyan";

@@ -12,7 +12,7 @@ export type PaperMode = "normal" | "graph" | "dots";
 export const PAPER_SURFACE_CLASS = "bg-paper";
 
 const modes = ["normal", "graph", "dots"] as const;
-const paperModeAtom = atomWithStorage<PaperMode>(LOCAL_STORAGE_KEYS.PAPER_MODE, "normal");
+const paperModeAtom = atomWithStorage<PaperMode>(LOCAL_STORAGE_KEYS.PAPER_MODE, "dots");
 
 export const usePaperMode = () => {
   const [paperMode, setPaperMode] = useAtom(paperModeAtom);

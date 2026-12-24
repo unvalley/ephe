@@ -4,7 +4,7 @@ import { useAtom } from "jotai";
 
 export type TaskAutoFlushMode = "off" | "instant";
 
-const taskAutoFlushAtom = atomWithStorage<TaskAutoFlushMode>(LOCAL_STORAGE_KEYS.TASK_AUTO_FLUSH_MODE, "off");
+const taskAutoFlushAtom = atomWithStorage<TaskAutoFlushMode>(LOCAL_STORAGE_KEYS.TASK_AUTO_FLUSH_MODE, "instant");
 
 export const useTaskAutoFlush = () => {
   const [taskAutoFlushMode, setTaskAutoFlushMode] = useAtom(taskAutoFlushAtom);
