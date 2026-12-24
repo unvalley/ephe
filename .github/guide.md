@@ -29,7 +29,7 @@ It stays out of your way, but helps where it counts:
 - You can see snapshots and task history recorded  
 - <kbd>Cmd</kbd> + <kbd>K</kbd> → opens the quick command menu  
 - Customize appearance (Dark mode, Paper style, Width) from the bottom-left settings
-- Clear closed tasks (when on, closing a task (`- [ ]`) clears its line)
+- Clear closed tasks (on by default: closing a task (`- [ ]`) clears its line)
 - <kbd>Cmd</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> moves tasks and lists up or down
 
 
