@@ -29,7 +29,7 @@ const SHADES: Record<Ground, { ground: (channel: number) => number; glyph: (chan
     ground: (channel) => channel + (255 - channel) * 0.3 * Math.sqrt(channel / 255),
     glyph: (channel) => channel * 0.55,
   },
-  dark: { ground: (channel) => channel * 0.45, glyph: (channel) => Math.min(255, channel * 1.35 + 18) },
+  dark: { ground: (channel) => channel * 0.6, glyph: (channel) => Math.min(255, channel * 1.35 + 18) },
 };
 
 /** The pixels of the image at `src`, drawn at this size. */
