@@ -18,6 +18,8 @@ export type DayPainting = {
   strokes?: string;
   title: string;
   artist: string;
+  /** Pixels from the title to the artist, where the usual few would put a name over what the painting is about. */
+  titleGap?: number;
   /** Light by day and dark once the sun is down, so the panel itself says how late it is. */
   ground: Ground;
   /** Places are fractions of the crop, from its top left. */
@@ -30,6 +32,8 @@ export const DAY_PAINTINGS = [
     src: sunrise,
     title: "Impression, Sunrise",
     artist: "Monet",
+    // The sun rises between the two
+    titleGap: 36,
     ground: "light",
     moves: [
       { kind: "mist", top: 0, bottom: 0.52 },

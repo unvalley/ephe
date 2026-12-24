@@ -167,7 +167,8 @@ export const PaintingCanvas = ({ painting, isOpen }: { painting: DayPainting; is
 
   return (
     <div aria-hidden="true">
-      <canvas ref={canvasRef} className="block w-full" style={{ aspectRatio: COLUMNS / (ROWS * CELL_ASPECT) }} />
+      {/* Its cells keep to CELL_ASPECT at 249px wide, to within 1%, and the ruler below starts on a whole pixel */}
+      <canvas ref={canvasRef} className="block h-34 w-full" />
     </div>
   );
 };

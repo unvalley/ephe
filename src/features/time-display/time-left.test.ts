@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { clockTime, dayTicks, timeLeftToday } from "./time-left";
+import { clockTime, dayTicks, type TickMark, timeLeftToday } from "./time-left";
 
 const at = (hours: number, minutes: number) => new Date(2026, 11, 21, hours, minutes);
 
@@ -26,15 +26,25 @@ describe("clockTime", () => {
 });
 
 describe("dayTicks", () => {
-  test("marks every half hour from 00:00 to 24:00, the hours taller", () => {
+  test("marks every 20 minutes from 00:00 to 24:00", () => {
     const ticks = dayTicks(0);
-    expect(ticks).toHaveLength(49);
-    expect(ticks.filter((tick) => tick.isHour)).toHaveLength(25);
+    expect(ticks).toHaveLength(73);
+    expect(ticks[0].minute).toBe(0);
+    expect(ticks[72].minute).toBe(24 * 60);
   });
 
-  test("keeps the half hour under way as time left", () => {
+  test("tells the quarters of the day from the other hours", () => {
+    const hoursMarked = (mark: TickMark) =>
+      dayTicks(0)
+        .filter((tick) => tick.mark === mark)
+        .map((tick) => tick.minute / 60);
+    expect(hoursMarked("quarter")).toEqual([0, 6, 12, 18, 24]);
+    expect(hoursMarked("hour")).toHaveLength(20);
+  });
+
+  test("keeps the 20 minutes under way as time left", () => {
     const ticks = dayTicks(19 * 60 + 9);
     expect(ticks.find((tick) => tick.minute === 19 * 60)?.isPast).toBe(true);
-    expect(ticks.find((tick) => tick.minute === 19 * 60 + 30)?.isPast).toBe(false);
+    expect(ticks.find((tick) => tick.minute === 19 * 60 + 20)?.isPast).toBe(false);
   });
 });

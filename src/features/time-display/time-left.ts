@@ -1,6 +1,6 @@
 export const DAY_MINUTES = 24 * 60;
-/** The ruler marks every half hour: 49 ticks from 00:00 to 24:00. */
-export const TICK_MINUTES = 30;
+/** The ruler marks every 20 minutes: 73 ticks from 00:00 to 24:00. */
+export const TICK_MINUTES = 20;
 
 export const minutesIntoDay = (date: Date): number => date.getHours() * 60 + date.getMinutes();
 
@@ -14,11 +14,18 @@ export const timeLeftToday = (date: Date): { hours: number; minutes: number } =>
 export const clockTime = (date: Date): string =>
   [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
 
-export type DayTick = { minute: number; isHour: boolean; isPast: boolean };
+/** What a tick marks: a quarter of the day, which is also labelled, an hour, or a step between two hours. */
+export type TickMark = "quarter" | "hour" | "step";
+export type DayTick = { minute: number; mark: TickMark; isPast: boolean };
 
-/** A tick is past once its moment has gone; the half hour under way still counts as left. */
+const tickMark = (minute: number): TickMark => {
+  if (minute % (DAY_MINUTES / 4) === 0) return "quarter";
+  return minute % 60 === 0 ? "hour" : "step";
+};
+
+/** A tick is past once its moment has gone; the 20 minutes under way still count as left. */
 export const dayTicks = (now: number): DayTick[] =>
   Array.from({ length: DAY_MINUTES / TICK_MINUTES + 1 }, (_, i) => {
     const minute = i * TICK_MINUTES;
-    return { minute, isHour: minute % 60 === 0, isPast: minute <= now };
+    return { minute, mark: tickMark(minute), isPast: minute <= now };
   });
