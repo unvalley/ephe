@@ -1,17 +1,7 @@
 import { describe, expect, test } from "vitest";
-import type { CompletedTask } from "../editor/tasks/task-storage";
-import { closedMinutesToday, dayTicks, timeLeftToday } from "./time-left";
+import { clockTime, dayTicks, type TickMark, timeLeftToday } from "./time-left";
 
-const at = (hours: number, minutes: number, day = 21) => new Date(2026, 11, day, hours, minutes);
-
-const task = (completedAt: Date): CompletedTask => ({
-  id: completedAt.toISOString(),
-  content: "Done",
-  completedAt: completedAt.toISOString(),
-  originalLine: "- [x] Done",
-  taskIdentifier: completedAt.toISOString(),
-  section: undefined,
-});
+const at = (hours: number, minutes: number) => new Date(2026, 11, 21, hours, minutes);
 
 describe("timeLeftToday", () => {
   test("counts down to midnight", () => {
@@ -27,28 +17,34 @@ describe("timeLeftToday", () => {
   });
 });
 
-describe("dayTicks", () => {
-  test("marks every half hour from 00:00 to 24:00, the hours taller", () => {
-    const ticks = dayTicks(0);
-    expect(ticks).toHaveLength(49);
-    expect(ticks.filter((tick) => tick.isHour)).toHaveLength(25);
-  });
-
-  test("keeps the half hour under way as time left", () => {
-    const ticks = dayTicks(19 * 60 + 9);
-    expect(ticks.find((tick) => tick.minute === 19 * 60)?.isPast).toBe(true);
-    expect(ticks.find((tick) => tick.minute === 19 * 60 + 30)?.isPast).toBe(false);
+describe("clockTime", () => {
+  test("counts the day in 24 hours, always two digits each", () => {
+    expect(clockTime(at(0, 5))).toBe("00:05");
+    expect(clockTime(at(7, 20))).toBe("07:20");
+    expect(clockTime(at(21, 24))).toBe("21:24");
   });
 });
 
-describe("closedMinutesToday", () => {
-  test("keeps tasks closed today, at the minute they were closed", () => {
-    const tasks = [task(at(7, 40)), task(at(14, 5)), task(at(23, 50, 20))];
-    expect(closedMinutesToday(tasks, at(19, 9))).toEqual([7 * 60 + 40, 14 * 60 + 5]);
+describe("dayTicks", () => {
+  test("marks every 20 minutes from 00:00 to 24:00", () => {
+    const ticks = dayTicks(0);
+    expect(ticks).toHaveLength(73);
+    expect(ticks[0].minute).toBe(0);
+    expect(ticks[72].minute).toBe(24 * 60);
   });
 
-  test("gives tasks closed in the same minute one dot", () => {
-    const tasks = [task(at(16, 20)), task(new Date(2026, 11, 21, 16, 20, 40)), task(at(16, 21))];
-    expect(closedMinutesToday(tasks, at(19, 9))).toEqual([16 * 60 + 20, 16 * 60 + 21]);
+  test("tells the quarters of the day from the other hours", () => {
+    const hoursMarked = (mark: TickMark) =>
+      dayTicks(0)
+        .filter((tick) => tick.mark === mark)
+        .map((tick) => tick.minute / 60);
+    expect(hoursMarked("quarter")).toEqual([0, 6, 12, 18, 24]);
+    expect(hoursMarked("hour")).toHaveLength(20);
+  });
+
+  test("keeps the 20 minutes under way as time left", () => {
+    const ticks = dayTicks(19 * 60 + 9);
+    expect(ticks.find((tick) => tick.minute === 19 * 60)?.isPast).toBe(true);
+    expect(ticks.find((tick) => tick.minute === 19 * 60 + 20)?.isPast).toBe(false);
   });
 });

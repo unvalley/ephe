@@ -28,11 +28,30 @@
   --color-raised-hover: #e8e6e4;
   --color-raised-light: #fcfbfa;
 
-  /* The curve floating panels enter on (see DESIGN.md). */
+  /* The curves floating panels enter on, and things move on (see DESIGN.md). */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* The editor's caret blink (use-editor-theme.ts), for a caret drawn outside the editor. */
-  --animate-caret-blink: caret-blink 1.2s steps(1) infinite;
+  /*
+   * The caret on the day's ruler: it travels from 00 to now (`--caret-travel` is the way back) while the
+   * painting above it develops, then blinks as the editor's does (use-editor-theme.ts).
+   */
+  --animate-caret-arrive: caret-arrive 0.9s var(--ease-out-quint), caret-blink 1.2s steps(1) 0.9s infinite;
+
+  /* The ruler's ticks grow down from the painting's edge while it develops. */
+  --animate-tick-grow: tick-grow 0.9s var(--ease-out-quint);
+
+  @keyframes tick-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes caret-arrive {
+    from {
+      transform: translateX(var(--caret-travel));
+    }
+  }
 
   @keyframes caret-blink {
     0%,

@@ -4,11 +4,14 @@ import { type CompletedTask, taskStorage } from "../editor/tasks/task-storage";
 import { LOCAL_STORAGE_KEYS } from "../../utils/constants";
 import { showToast } from "../../utils/components/toast";
 
-/** Runs `action` and reports how it went with a toast. Returns whether it succeeded. */
-const runWithToast = (action: () => void, successMessage: string, failureMessage: string): boolean => {
+/**
+ * Runs `action` and reports how it went with a toast; leave out `successMessage` when the dialog itself
+ * shows that it worked. Returns whether it succeeded.
+ */
+const runWithToast = (action: () => void, successMessage: string | undefined, failureMessage: string): boolean => {
   try {
     action();
-    showToast(successMessage, "success");
+    if (successMessage) showToast(successMessage, "success");
     return true;
   } catch (error) {
     console.error(`${failureMessage}:`, error);
@@ -86,13 +89,26 @@ export const useHistoryData = (isOpen: boolean) => {
   };
 
   const handleDeleteTask = (id: string) => {
-    runWithToast(
+    return runWithToast(
       () => {
         taskStorage.deleteById(id);
         setTasks(tasks.filter((task) => task.id !== id));
       },
-      "Task deleted",
+      undefined,
       "Failed to delete task",
+    );
+  };
+
+  const handleRestoreTask = (task: CompletedTask) => {
+    return runWithToast(
+      () => {
+        taskStorage.save(task);
+        // Saving a task never throws, as the editor must go on without it, so see whether it is back
+        if (!taskStorage.getAll().some(({ id }) => id === task.id)) throw new Error("The task was not saved");
+        loadData();
+      },
+      undefined,
+      "Failed to restore task",
     );
   };
 
@@ -126,6 +142,7 @@ export const useHistoryData = (isOpen: boolean) => {
     handleDeleteSnapshot,
     handleDeleteAllSnapshots,
     handleDeleteTask,
+    handleRestoreTask,
     handleDeleteAllTasks,
   };
 };
